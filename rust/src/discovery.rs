@@ -466,7 +466,6 @@ impl Discovery {
             if keep.iter().any(|b| b.address == ip) {
                 continue;
             }
-            let payload = self.announce_payload();
             let target = format!("{broadcast}:{}", self.discovery_port);
             let bind = format!("{ip}:0");
             let this = self.clone();
@@ -490,6 +489,12 @@ impl Discovery {
                 let _ = &address;
                 let mut last_error: Option<String> = None;
                 loop {
+                    // Payload dihitung ulang tiap tick: port bisa berpindah
+                    // setelah socket ini lahir (mis. transfer 3001 dipakai app
+                    // lain lalu pindah ke 3002), dan payload yang dibekukan di
+                    // sini membuat peer mengirim ke port HTTP — transfer
+                    // menggantung tanpa error.
+                    let payload = this.announce_payload();
                     this.mark_sent(&address, last_error.clone());
                     match socket.send_to(&payload, &target).await {
                         Ok(_) => last_error = None,
