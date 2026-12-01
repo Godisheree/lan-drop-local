@@ -99,14 +99,14 @@ npm run android:apk      # 32-bit + 64-bit + universal .apk (JDK 17 + NDK, see t
 
 | Platform | Artifact | Status |
 |---|---|---|
-| Linux | `.deb`, `.rpm` | built and shipped in 0.1.0 |
-| Windows | NSIS `.exe` | built and shipped in 0.1.0 |
-| macOS | `.app`, universal `.dmg` (Intel + Apple Silicon) | built and shipped in 0.1.0 |
-| Android | `.apk` 32-bit, 64-bit, dan universal — signed | built and shipped in 0.1.0; not yet run on a phone |
+| Linux | `.deb`, `.rpm` | built and shipped in 0.1.3 |
+| Windows | NSIS `.exe` | built and shipped in 0.1.3 |
+| macOS | `.app`, universal `.dmg` (Intel + Apple Silicon) | built and shipped in 0.1.3 |
+| Android | `.apk` 32-bit, 64-bit, dan universal — signed | built and shipped in 0.1.3; UI tertanam, insets status bar, izin + multicast lock diperbaiki |
 
 Pushing a `v*` tag builds every platform on its own runner and attaches the
 result to the GitHub release:
-<https://github.com/hanxthvy/lan-drop-local/releases/tag/v0.1.0>
+<https://github.com/Godisheree/lan-drop-local/releases/latest>
 
 Step-by-step per platform: [docs/guides/build-all-platforms.md](docs/guides/build-all-platforms.md).
 
@@ -183,7 +183,18 @@ Reasoning and the phase plan: [`docs/adr/0013`](docs/adr/0013-port-inti-ke-rust.
 
 ## Changelog
 
-Latest version: **1.2.16** — a documentation-only release: the README that shipped with 1.2.15 still said 1.2.12.
+Latest version: **0.1.3** — Rust/Tauri build for every platform (.apk 32/64/universal, .deb, .rpm, .exe, universal .dmg), released from this repo.
+
+### 0.1.3
+
+- **Releases live here now.** The Tauri desktop app, the Android bundle and the
+  Android fixes (embedded UI, status-bar insets, storage permission, multicast
+  lock) used to sit only in the `hanxthvy` fork; they are merged into `main`, so
+  one repo holds both the code and the release assets.
+- **Discovery announce recomputed every tick** instead of being frozen when the
+  socket was born, so a phone that switches networks stays visible.
+- Every artifact is built by `cargo`/`tauri build` on its own runner — no Node
+  runtime is involved beyond staging the UI assets.
 
 ### 1.2.16
 

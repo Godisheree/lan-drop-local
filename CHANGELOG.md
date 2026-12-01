@@ -5,6 +5,23 @@ Semua perubahan penting pada LAN DROP didokumentasikan di file ini.
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.3] — 2026-12-02
+
+### Changed — aplikasi desktop dan Android kembali ke repo utama
+
+Seluruh riwayat build (Tauri menggantikan Electron, bundel APK 32/64/universal,
+perbaikan Android: UI tertanam, insets status bar, izin dan multicast lock)
+sebelumnya hanya hidup di fork `hanxthvy/lan-drop-local`, sehingga rilis GitHub
+tertinggal di sana sementara `main` di repo ini jalan sendiri. Fork sudah
+di-merge ke `main`; satu repo sekarang memegang kode sekaligus rilis.
+
+### Fixed — announce discovery dihitung ulang tiap tick
+
+Broadcaster menemukan alamat yang benar sekali lalu membekukannya saat socket
+lahir; kalau daftar interface berubah tanpa memicu rebind, `announce` terus
+menyebut alamat lama. Sekarang alamat diambil ulang setiap tick, jadi
+perangkat tetap terlihat setelah pindah jaringan.
+
 ## [Belum dirilis]
 
 ### Fixed — perangkat tak terdeteksi setelah pindah data seluler → WiFi
