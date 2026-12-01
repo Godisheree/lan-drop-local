@@ -15,8 +15,8 @@
 
 use std::sync::Mutex;
 
-use tauri::{AppHandle, Manager, RunEvent};
 use lan_drop_core::{print_banner, start_server, ServerHandle};
+use tauri::{AppHandle, Manager, RunEvent};
 
 const WINDOW: &str = "main";
 /// Port yang ditulis di `tauri.conf.json`; kalau server terpaksa pindah port,

@@ -292,7 +292,6 @@ pub fn print_banner(handle: &ServerHandle) -> Vec<String> {
     ));
     for line in &lines {
         println!("{line}");
-
     }
     lines
 }
