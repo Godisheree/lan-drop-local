@@ -64,6 +64,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
         .setup(|app, api| {
             #[cfg(target_os = "android")]
             {
+                use tauri::Manager;
+
                 let handle =
                     api.register_android_plugin("id.hanxthvy.landrop.gallery", "GalleryPlugin")?;
                 app.manage(Gallery(handle));
