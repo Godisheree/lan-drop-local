@@ -24,6 +24,7 @@ pub mod ffmpeg;
 pub mod history;
 pub mod httpapi;
 pub mod logbus;
+pub mod media;
 pub mod pin;
 pub mod platform;
 pub mod ports;

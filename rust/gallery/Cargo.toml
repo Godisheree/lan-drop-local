@@ -1,0 +1,20 @@
+[package]
+name = "tauri-plugin-gallery"
+version = "0.1.0"
+edition = "2021"
+description = "Simpan media yang diterima ke Galeri Android lewat MediaStore."
+license = "MIT"
+publish = false
+links = "tauri-plugin-gallery"
+build = "build.rs"
+
+[lib]
+name = "tauri_plugin_gallery"
+path = "src/lib.rs"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
+
+[dependencies]
+tauri = { version = "2" }
+serde = { version = "1", features = ["derive"] }

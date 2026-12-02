@@ -220,6 +220,76 @@ fn prepare_mobile_dirs(app: &AppHandle) {
     eprintln!("[Dirs] data={} simpan={}", data.display(), save.display());
 }
 
+/// Kirim satu berkas hasil terima ke koleksi media Android.
+///
+/// `None` = biarkan di folder aplikasi (bukan media, atau pemindahan gagal).
+#[cfg(target_os = "android")]
+fn publish_to_gallery(
+    app: &tauri::AppHandle,
+    path: &std::path::Path,
+) -> Option<std::path::PathBuf> {
+    use tauri::Manager;
+    use tauri_plugin_gallery::{Gallery, PublishRequest};
+
+    let name = path.file_name()?.to_string_lossy().to_string();
+    let (collection, dir, mime) = gallery_target(&name)?;
+    let gallery = app.try_state::<Gallery<tauri::Wry>>()?;
+    let request = PublishRequest {
+        path: path.to_string_lossy().to_string(),
+        name,
+        mime: mime.to_string(),
+        collection: collection.to_string(),
+        relative_dir: dir.to_string(),
+    };
+    match gallery.publish(request) {
+        Ok(result) => Some(std::path::PathBuf::from(result.location)),
+        Err(err) => {
+            // Berkas tetap di folder simpan: transfer tidak boleh hilang
+            // gara-gara galeri menolak.
+            eprintln!("[Galeri] gagal memindahkan {path:?}: {err}");
+            None
+        }
+    }
+}
+
+/// Ekstensi → (koleksi MediaStore, folder tujuan, MIME).
+///
+/// Hanya jenis yang memang hidup di galeri/pemutar musik. Arsip, APK, dan
+/// dokumen sengaja tidak dipindah: MediaStore tidak mengindeksnya sebagai
+/// media, dan memaksakannya justru menyembunyikan berkas dari file manager.
+#[cfg(target_os = "android")]
+fn gallery_target(name: &str) -> Option<(&'static str, &'static str, &'static str)> {
+    let ext = std::path::Path::new(name)
+        .extension()
+        .and_then(|e| e.to_str())?
+        .to_ascii_lowercase();
+    let target = match ext.as_str() {
+        "jpg" | "jpeg" => ("images", "Pictures/LAN DROP", "image/jpeg"),
+        "png" => ("images", "Pictures/LAN DROP", "image/png"),
+        "gif" => ("images", "Pictures/LAN DROP", "image/gif"),
+        "webp" => ("images", "Pictures/LAN DROP", "image/webp"),
+        "bmp" => ("images", "Pictures/LAN DROP", "image/bmp"),
+        "heic" => ("images", "Pictures/LAN DROP", "image/heic"),
+        "mp4" => ("video", "Movies/LAN DROP", "video/mp4"),
+        "m4v" => ("video", "Movies/LAN DROP", "video/mp4"),
+        "mkv" => ("video", "Movies/LAN DROP", "video/x-matroska"),
+        "mov" => ("video", "Movies/LAN DROP", "video/quicktime"),
+        "webm" => ("video", "Movies/LAN DROP", "video/webm"),
+        "avi" => ("video", "Movies/LAN DROP", "video/x-msvideo"),
+        "3gp" => ("video", "Movies/LAN DROP", "video/3gpp"),
+        "mpeg" | "mpg" => ("video", "Movies/LAN DROP", "video/mpeg"),
+        "mp3" => ("audio", "Music/LAN DROP", "audio/mpeg"),
+        "m4a" => ("audio", "Music/LAN DROP", "audio/mp4"),
+        "aac" => ("audio", "Music/LAN DROP", "audio/aac"),
+        "wav" => ("audio", "Music/LAN DROP", "audio/wav"),
+        "flac" => ("audio", "Music/LAN DROP", "audio/flac"),
+        "ogg" => ("audio", "Music/LAN DROP", "audio/ogg"),
+        "opus" => ("audio", "Music/LAN DROP", "audio/opus"),
+        _ => return None,
+    };
+    Some(target)
+}
+
 /// Titik masuk aplikasi. Di Android fungsi ini yang dipanggil
 /// `tauri::mobile_entry_point`; di desktop dipanggil `main.rs`.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -243,7 +313,7 @@ pub fn run() {
     }
 
     #[allow(unused_mut)]
-    let mut builder = tauri::Builder::default();
+    let mut builder = tauri::Builder::default().plugin(tauri_plugin_gallery::init());
     #[cfg(desktop)]
     {
         builder = desktop::init_plugins(builder);
@@ -267,6 +337,17 @@ pub fn run() {
                 port,
             });
             point_window(&handle, port);
+
+            // Android: berkas media yang selesai diterima dipindah ke Galeri.
+            // Folder `Android/data` tidak pernah diindeks sistem, jadi tanpa
+            // langkah ini foto/video hanya terlihat lewat aplikasi ini.
+            #[cfg(target_os = "android")]
+            {
+                let hook_app = handle.clone();
+                lan_drop_core::media::set_after_save(Box::new(move |path| {
+                    publish_to_gallery(&hook_app, path)
+                }));
+            }
 
             #[cfg(desktop)]
             {

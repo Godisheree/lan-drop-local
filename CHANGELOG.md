@@ -24,6 +24,22 @@ perangkat tetap terlihat setelah pindah jaringan.
 
 ## [Belum dirilis]
 
+### Added — berkas media yang diterima langsung masuk Galeri di Android
+
+Folder simpan aplikasi (`Android/data/<paket>/files/Download`) tidak pernah
+diindeks sistem, jadi foto dan video yang diterima hanya terlihat di dalam
+aplikasi. Sekarang setiap berkas media dipindahkan lewat MediaStore:
+`Pictures/LAN DROP` untuk gambar, `Movies/LAN DROP` untuk video,
+`Music/LAN DROP` untuk audio. Arsip, APK, dan dokumen tetap di folder
+aplikasi karena MediaStore tidak mengindeksnya sebagai media.
+
+Android 10 ke atas tidak butuh izin apa pun (aplikasi menulis berkas
+miliknya sendiri). Android 9 ke bawah belum punya `RELATIVE_PATH`, jadi
+berkas ditulis langsung ke folder publik lalu dipindai MediaScanner, dan itu
+menuntut `WRITE_EXTERNAL_STORAGE`: izinnya diminta sekali saat aplikasi
+dibuka dan wajib diberikan. Kalau pemindahan gagal, berkas tetap ada di
+folder simpan — transfer tidak pernah hilang gara-gara galeri menolak.
+
 ### Fixed — perangkat tak terdeteksi setelah pindah data seluler → WiFi
 
 Broadcaster discovery hanya membaca daftar interface sekali saat server

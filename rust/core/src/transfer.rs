@@ -1047,6 +1047,16 @@ async fn receive_file(
     match finalised {
         Ok(_) => {
             delete_part_meta(state, &key);
+            // Pemilik aplikasi boleh memindahkan berkas (Android: ke Galeri).
+            // Hook berjalan di thread blocking supaya salinan besar tidak
+            // menahan worker async; kalau gagal, berkas tetap di folder simpan.
+            let final_path = {
+                let path = final_path.clone();
+                match tokio::task::spawn_blocking(move || crate::media::after_save(&path)).await {
+                    Ok(Some(moved)) => moved,
+                    _ => final_path,
+                }
+            };
             let thumbnail_id = if crate::thumbnail::is_thumbnailable(&display_name) {
                 Some(state.thumbnails.register(&final_path))
             } else {
