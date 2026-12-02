@@ -1,6 +1,6 @@
 [package]
 name = "lan-drop"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2021"
 description = "LAN DROP — aplikasi desktop (Tauri). Tanpa Node, tanpa Electron."
 license = "MIT"

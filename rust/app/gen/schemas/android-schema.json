@@ -2215,6 +2215,18 @@
           "type": "string",
           "const": "core:window:deny-unminimize",
           "markdownDescription": "Denies the unminimize command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the publish command without any pre-configured scope.",
+          "type": "string",
+          "const": "gallery:allow-publish",
+          "markdownDescription": "Enables the publish command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the publish command without any pre-configured scope.",
+          "type": "string",
+          "const": "gallery:deny-publish",
+          "markdownDescription": "Denies the publish command without any pre-configured scope."
         }
       ]
     },

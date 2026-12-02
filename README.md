@@ -99,10 +99,10 @@ npm run android:apk      # 32-bit + 64-bit + universal .apk (JDK 17 + NDK, see t
 
 | Platform | Artifact | Status |
 |---|---|---|
-| Linux | `.deb`, `.rpm` | built and shipped in 0.1.3 |
-| Windows | NSIS `.exe` | built and shipped in 0.1.3 |
-| macOS | `.app`, universal `.dmg` (Intel + Apple Silicon) | built and shipped in 0.1.3 |
-| Android | `.apk` 32-bit, 64-bit, dan universal — signed | built and shipped in 0.1.3; UI tertanam, insets status bar, izin + multicast lock diperbaiki |
+| Linux | `.deb`, `.rpm` | built and shipped in 0.1.4 |
+| Windows | NSIS `.exe` | built and shipped in 0.1.4 |
+| macOS | `.app`, universal `.dmg` (Intel + Apple Silicon) | built and shipped in 0.1.4 |
+| Android | `.apk` 32-bit, 64-bit, dan universal — signed | built and shipped in 0.1.4; hasil terima langsung masuk Galeri (`Pictures/Movies/Music/LAN DROP`) |
 
 Pushing a `v*` tag builds every platform on its own runner and attaches the
 result to the GitHub release:
@@ -183,7 +183,19 @@ Reasoning and the phase plan: [`docs/adr/0013`](docs/adr/0013-port-inti-ke-rust.
 
 ## Changelog
 
-Latest version: **0.1.3** — Rust/Tauri build for every platform (.apk 32/64/universal, .deb, .rpm, .exe, universal .dmg), released from this repo.
+Latest version: **0.1.4** — received media lands in the Android Gallery; Rust/Tauri build for every platform (.apk 32/64/universal, .deb, .rpm, .exe, universal .dmg).
+
+### 0.1.4
+
+- **Media that finishes receiving goes straight to the Gallery on Android.**
+  `Android/data/<package>/files/Download` is never indexed by the system, so
+  images, videos and audio are moved through MediaStore into
+  `Pictures/LAN DROP`, `Movies/LAN DROP` and `Music/LAN DROP`. Archives, APKs
+  and documents stay in the app folder — MediaStore does not index them as
+  media. Android 10+ needs no permission; Android 9 and lower asks for
+  `WRITE_EXTERNAL_STORAGE` once, on first launch.
+- If the move fails the file stays in the save folder: a transfer is never lost
+  to a Gallery rejection.
 
 ### 0.1.3
 

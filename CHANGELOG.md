@@ -22,7 +22,7 @@ lahir; kalau daftar interface berubah tanpa memicu rebind, `announce` terus
 menyebut alamat lama. Sekarang alamat diambil ulang setiap tick, jadi
 perangkat tetap terlihat setelah pindah jaringan.
 
-## [Belum dirilis]
+## [0.1.4] — 2026-12-02
 
 ### Added — berkas media yang diterima langsung masuk Galeri di Android
 
