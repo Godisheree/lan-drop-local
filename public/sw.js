@@ -14,7 +14,7 @@
  *      user bisa melihat UI versi lama setelah update.
  */
 
-const CACHE_VERSION = 'landrop-shell-v27';
+const CACHE_VERSION = 'landrop-shell-v28';
 
 const SHELL_ASSETS = [
   '/',
@@ -49,6 +49,7 @@ const SHELL_ASSETS = [
   '/js/features/text.js',
   '/js/features/theme.js',
   '/js/features/thumbnail.js',
+  '/js/features/reveal.js',
   '/js/features/transfers.js',
   '/js/vendor/qrcode.js',
   '/locales/en.json',

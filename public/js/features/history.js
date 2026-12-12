@@ -9,6 +9,7 @@ import { t } from '../core/i18n.js';
 import { formatBytes, formatTime } from '../core/format.js';
 import { attachThumbnail } from './thumbnail.js';
 import { renderGallery } from './gallery.js';
+import { canReveal, findButton } from './reveal.js';
 
 /**
  * Render daftar riwayat.
@@ -59,6 +60,13 @@ export function renderHistory(items) {
 
     if (item.thumbnailId) {
       attachThumbnail(row, item.thumbnailId, { className: 'h-thumb' });
+    }
+
+    // Hanya di mesin yang menjalankan server dan hanya untuk berkas yang
+    // benar-benar diterima. Yang dikirim ke server adalah id riwayat, bukan
+    // path: /history membuang `savedTo` untuk pemanggil tanpa sesi PIN.
+    if (item.direction === 'receive' && item.status === 'completed' && item.id && canReveal()) {
+      row.appendChild(findButton({ id: item.id }));
     }
 
     container.appendChild(row);

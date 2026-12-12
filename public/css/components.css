@@ -752,6 +752,20 @@
   padding: var(--space-1);
 }
 
+/* Tombol "Temukan" di riwayat: buka file manager di folder berkas. */
+.find-btn {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent-strong);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 650;
+  cursor: pointer;
+  padding: var(--space-1);
+  min-height: 32px;
+}
+
 /* Progress bar */
 .progress-bar {
   height: 6px;

@@ -1,6 +1,6 @@
 {
   "name": "lan-drop-local",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "LAN DROP — aplikasi desktop Rust (Tauri) untuk kirim file antar perangkat di Wi-Fi yang sama",
   "bin": {
     "lan-drop": "tui.js"

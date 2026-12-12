@@ -56,7 +56,7 @@ fn point_window(app: &AppHandle, port: u16) {
         return;
     }
     if let Some(window) = app.get_webview_window(WINDOW) {
-        if let Ok(url) = format!("http://127.0.0.1:{port}").parse::<tauri::Url>() {
+        if let Ok(url) = format!("http://127.0.0.1:{port}/?nosw=1").parse::<tauri::Url>() {
             let _ = window.navigate(url);
         }
     }

@@ -30,6 +30,12 @@ straight in the save folder on your PC (or the other way around).
   starting over.
 - **Files, photos, video and text.** Text goes through the same flow, and `Ctrl+V`
   pastes straight onto a device card.
+- **Find the file you just received.** On the machine running the app, the
+  finished transfer card and every received history row have a *Find* button:
+  one click opens the file manager in the save folder with the file selected
+  (Explorer `/select,`, Finder `open -R`, FileManager1 on Linux with an
+  `xdg-open` fallback). It is hidden on Android, where received media already
+  lands in the Gallery.
 - **Nothing leaves your LAN.** No telemetry, no CDN, no account, no cloud.
 - **IP addresses are blurred by default** — the device cards and the dashboard hide
   them until you click (or tap) them, so a screenshot or a shared screen does not
@@ -99,10 +105,10 @@ npm run android:apk      # 32-bit + 64-bit + universal .apk (JDK 17 + NDK, see t
 
 | Platform | Artifact | Status |
 |---|---|---|
-| Linux | `.deb`, `.rpm` | built and shipped in 0.1.4 |
-| Windows | NSIS `.exe` | built and shipped in 0.1.4 |
-| macOS | `.app`, universal `.dmg` (Intel + Apple Silicon) | built and shipped in 0.1.4 |
-| Android | `.apk` 32-bit, 64-bit, dan universal — signed | built and shipped in 0.1.4; hasil terima langsung masuk Galeri (`Pictures/Movies/Music/LAN DROP`) |
+| Linux | `.deb`, `.rpm` | built and shipped in 0.1.5 |
+| Windows | NSIS `.exe` | built and shipped in 0.1.5 |
+| macOS | `.app`, universal `.dmg` (Intel + Apple Silicon) | built and shipped in 0.1.5 |
+| Android | `.apk` 32-bit, 64-bit, dan universal — signed | built and shipped in 0.1.5; hasil terima langsung masuk Galeri (`Pictures/Movies/Music/LAN DROP`) |
 
 Pushing a `v*` tag builds every platform on its own runner and attaches the
 result to the GitHub release:
@@ -183,7 +189,17 @@ Reasoning and the phase plan: [`docs/adr/0013`](docs/adr/0013-port-inti-ke-rust.
 
 ## Changelog
 
-Latest version: **0.1.4** — received media lands in the Android Gallery; Rust/Tauri build for every platform (.apk 32/64/universal, .deb, .rpm, .exe, universal .dmg).
+Latest version: **0.1.5** — a *Find* button for received files on the desktop app; Rust/Tauri build for every platform (.deb, .rpm, .exe, universal .dmg). Android is unchanged.
+
+### 0.1.5
+
+- **Find button on received files.** The finished transfer card and every
+  received history row on Windows, macOS and Linux open the save folder with
+  the file selected. Backed by `POST /reveal`, which only serves real files
+  inside the save/upload folder and accepts either a path or a history id.
+- **The desktop UI no longer sticks to an old cached shell.** The app window
+  loads with `?nosw=1`, static UI responses are `no-cache`, and the service
+  worker cache version was bumped for browser PWA users.
 
 ### 0.1.4
 

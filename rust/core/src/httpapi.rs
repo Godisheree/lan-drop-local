@@ -291,6 +291,12 @@ async fn serve_file(
     let mut resp = Response::new(Body::from(bytes));
     resp.headers_mut()
         .insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
+    // UI diperbarui bersama binary-nya: respons statis tidak boleh disimpan
+    // webview, kalau tidak jendela desktop tetap menampilkan JS lama setelah
+    // aplikasi di-update. Handler yang memang ingin cache (thumbnail)
+    // menimpanya lewat `extra`.
+    resp.headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
     for (name, value) in extra {
         if let (Ok(n), Ok(v)) = (
             header::HeaderName::from_bytes(name.as_bytes()),
@@ -1189,4 +1195,80 @@ pub async fn history_clear(
     }
     state.history.clear();
     axum::Json(json!({ "ok": true })).into_response()
+}
+
+/// Path yang boleh dibuka file manager: berkas nyata di dalam folder simpan
+/// atau folder upload. `canonicalize` menutup trik `../` dan symlink.
+fn reveal_path(state: &AppState, raw: &str) -> Option<PathBuf> {
+    if raw.trim().is_empty() {
+        return None;
+    }
+    let candidate = std::fs::canonicalize(raw).ok()?;
+    if !candidate.is_file() {
+        return None;
+    }
+    let allowed = [&state.save_dir, &state.upload_dir]
+        .into_iter()
+        .filter_map(|root| std::fs::canonicalize(root).ok())
+        .any(|root| candidate.starts_with(root));
+    allowed.then_some(candidate)
+}
+
+/// Buka file manager mesin ini untuk berkas yang sudah diterima.
+///
+/// Klien hanya boleh menunjuk berkas di dalam folder simpan/upload: tanpa
+/// batas itu rute ini jadi cara membuka folder mana pun di mesin host.
+pub async fn reveal_file(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    uri: Uri,
+    body: Bytes,
+) -> Response {
+    let addr = client_addr(peer);
+    if let Some(resp) = require_access(&state, &addr, &headers, &uri) {
+        return resp;
+    }
+    if let Some(resp) = rate_limited(&state, &state.limiter_destructive, &addr) {
+        return resp;
+    }
+    let body = match json_body(body).await {
+        Ok(v) => v,
+        Err(resp) => return resp,
+    };
+    // Dua bentuk: `path` (kartu transfer sudah menampilkan path) atau `id`
+    // entri riwayat (path-nya dibuang dari /history tanpa sesi PIN, jadi
+    // klien tidak perlu pernah melihatnya).
+    let raw = match field_str(&body, "path") {
+        Some(path) => path.to_string(),
+        None => {
+            let Some(id) = field_str(&body, "id") else {
+                return bad_request("Missing fields: path or id");
+            };
+            let saved = state.history.get(id).and_then(|entry| {
+                entry
+                    .get("savedTo")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string)
+            });
+            let Some(saved) = saved else {
+                return not_found("Riwayat tidak ditemukan atau tidak punya berkas tersimpan");
+            };
+            saved
+        }
+    };
+    let Some(path) = reveal_path(&state, &raw) else {
+        return bad_request("Path rejected: only files inside the save or upload folder");
+    };
+    // Membuka file manager bisa menunggu proses OS (dbus/Finder), jadi jangan
+    // memblokir runtime tokio.
+    match tokio::task::spawn_blocking(move || platform::reveal_in_file_manager(&path)).await {
+        Ok(Ok(())) => axum::Json(json!({ "ok": true })).into_response(),
+        Ok(Err(err)) => (
+            StatusCode::NOT_IMPLEMENTED,
+            axum::Json(json!({ "error": err })),
+        )
+            .into_response(),
+        Err(_) => server_error("Gagal membuka file manager"),
+    }
 }

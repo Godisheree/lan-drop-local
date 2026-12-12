@@ -140,6 +140,18 @@ export function fetchHistory() {
 }
 
 /**
+ * Buka file manager mesin server di folder berkas yang sudah diterima.
+ *
+ * `target` berisi `path` (kartu transfer) atau `id` entri riwayat. Hanya
+ * berkas di dalam folder simpan/upload yang dilayani server.
+ * @param {{path?: string, id?: string}} target
+ * @returns {Promise<{ok: boolean}>}
+ */
+export function revealFile(target) {
+  return postJson('/reveal', target);
+}
+
+/**
  * GET permintaan transfer masuk.
  * @returns {Promise<Array>}
  */

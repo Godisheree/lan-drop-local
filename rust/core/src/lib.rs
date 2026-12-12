@@ -121,6 +121,7 @@ fn router(state: Arc<AppState>) -> Router {
         )
         .route("/history", get(httpapi::history_list))
         .route("/history/clear", post(httpapi::history_clear))
+        .route("/reveal", post(httpapi::reveal_file))
         .fallback(get(httpapi::static_fallback))
         .layer(middleware::from_fn_with_state(
             state.clone(),

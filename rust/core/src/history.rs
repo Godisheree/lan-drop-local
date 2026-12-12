@@ -95,6 +95,17 @@ impl History {
         self.entries.lock().map(|e| e.clone()).unwrap_or_default()
     }
 
+    /// Satu entri berdasarkan id. Dipakai `/reveal` supaya klien bisa
+    /// menunjuk berkas tanpa pernah menerima path lengkapnya (`/history`
+    /// membuang `savedTo` untuk pemanggil tanpa sesi PIN).
+    pub fn get(&self, id: &str) -> Option<Value> {
+        let entries = self.entries.lock().ok()?;
+        entries
+            .iter()
+            .find(|e| e.get("id").and_then(|v| v.as_str()) == Some(id))
+            .cloned()
+    }
+
     pub fn clear(&self) {
         if let Ok(mut entries) = self.entries.lock() {
             entries.clear();

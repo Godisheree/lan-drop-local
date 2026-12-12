@@ -244,6 +244,111 @@ pub fn free_space(target: &Path) -> Option<u64> {
     }
 }
 
+// ===================== Buka file manager =====================
+
+/// URI `file:///...` untuk dbus FileManager1.
+///
+/// Byte yang bukan karakter aman di-escape persen supaya spasi atau tanda
+/// kutip di nama file tidak merusak argumen dbus.
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
+fn file_uri(path: &Path) -> String {
+    use std::os::unix::ffi::OsStrExt;
+
+    let mut out = String::from("file://");
+    for byte in path.as_os_str().as_bytes() {
+        match byte {
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' => {
+                out.push(*byte as char);
+            }
+            _ => out.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    out
+}
+
+/// Buka file manager di folder berisi `file`, dengan file terpilih bila
+/// file manager mendukung.
+///
+/// Tidak lewat shell: argumen dikirim langsung, jadi nama file yang aneh
+/// (spasi, kutip, `;`) tidak pernah ditafsirkan sebagai perintah.
+pub fn reveal_in_file_manager(file: &Path) -> Result<(), String> {
+    if !file.is_file() {
+        return Err("File tidak ditemukan".to_string());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        // Explorer keluar dengan status non-zero walau berhasil, jadi status
+        // tidak dicek. `/select,` memilih file-nya di folder yang dibuka.
+        std::process::Command::new("explorer")
+            .arg(format!("/select,{}", file.display()))
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("Tidak bisa membuka Explorer: {e}"))
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        let status = std::process::Command::new("open")
+            .arg("-R")
+            .arg(file)
+            .status()
+            .map_err(|e| format!("Tidak bisa membuka Finder: {e}"))?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err("Finder menolak membuka file".to_string())
+        }
+    }
+
+    #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
+    {
+        // FileManager1.ShowItems memilih file di Nautilus/Dolphin/Thunar.
+        // Kalau dbus atau file manager-nya tidak ada, buka foldernya saja.
+        let selected = std::process::Command::new("dbus-send")
+            .args([
+                "--session",
+                "--type=method_call",
+                "--dest=org.freedesktop.FileManager1",
+                "/org/freedesktop/FileManager1",
+                "org.freedesktop.FileManager1.ShowItems",
+            ])
+            .arg(format!("array:string:{}", file_uri(file)))
+            .arg("string:")
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if selected {
+            return Ok(());
+        }
+
+        let dir = file.parent().unwrap_or(Path::new("."));
+        std::process::Command::new("xdg-open")
+            .arg(dir)
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("Tidak bisa membuka file manager: {e}"))
+    }
+
+    #[cfg(any(target_os = "android", not(any(unix, target_os = "windows"))))]
+    {
+        Err("Buka file manager tidak tersedia di perangkat ini".to_string())
+    }
+}
+
+#[cfg(all(test, unix, not(any(target_os = "macos", target_os = "android"))))]
+mod reveal_tests {
+    use super::*;
+
+    #[test]
+    fn file_uri_escapes_spaces_and_keeps_slashes() {
+        assert_eq!(
+            file_uri(Path::new("/tmp/LAN DROP/a b#1.txt")),
+            "file:///tmp/LAN%20DROP/a%20b%231.txt"
+        );
+    }
+}
+
 pub fn version() -> String {
     crate::repo::read_package_version().unwrap_or_else(|| "0.0.0".to_string())
 }

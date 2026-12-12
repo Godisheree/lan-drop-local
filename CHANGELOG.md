@@ -5,6 +5,35 @@ Semua perubahan penting pada LAN DROP didokumentasikan di file ini.
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.5] — 2026-12-12
+
+### Added — tombol "Temukan" untuk berkas yang diterima
+
+Di mesin yang menjalankan server (desktop/laptop), kartu transfer yang selesai
+dan baris riwayat sekarang punya tombol **Temukan** di samping path berkas.
+Sekali klik, file manager terbuka di folder tujuan dengan berkasnya terpilih
+(Explorer `/select,`, Finder `open -R`, FileManager1 di Linux dengan fallback
+`xdg-open`). Tombolnya hanya muncul saat UI dibuka dari mesin itu sendiri, dan
+tidak muncul di aplikasi Android — di perangkat lain tidak ada gunanya karena
+yang terbuka tetap file manager mesin host.
+
+Rute `POST /reveal` hanya melayani berkas nyata di dalam folder simpan atau
+folder upload (path di-canonicalize dulu), jadi tidak bisa dipakai membuka
+folder sembarang di mesin host. Klien boleh menunjuk `path` (kartu transfer)
+atau `id` entri riwayat — untuk riwayat, server sendiri yang mencari path-nya,
+karena `/history` sengaja membuang `savedTo` bagi pemanggil tanpa sesi PIN.
+Regression: `npm run check:rust-hardening`.
+
+### Fixed — UI desktop tidak lagi tertahan cache webview
+
+Setelah aplikasi di-update, jendela desktop bisa tetap menjalankan JavaScript
+lama: service worker menyimpan shell versi sebelumnya, dan WebKit menyimpan
+respons statis secara heuristik. Gejalanya membingungkan karena halaman yang
+sama di browser selalu baru. Sekarang jendela aplikasi dibuka dengan
+`?nosw=1` (service worker tidak didaftarkan di webview desktop), aset UI
+dikirim dengan `Cache-Control: no-cache`, dan `CACHE_VERSION` service worker
+dinaikkan untuk pengguna PWA di browser.
+
 ## [0.1.3] — 2026-12-02
 
 ### Changed — aplikasi desktop dan Android kembali ke repo utama

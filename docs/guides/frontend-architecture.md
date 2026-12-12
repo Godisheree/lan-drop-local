@@ -36,6 +36,7 @@ public/
     │   ├── history.js      — panel riwayat
     │   ├── gallery.js      — grid media diterima
     │   ├── thumbnail.js    — thumbnail di kartu transfer & riwayat
+    │   ├── reveal.js       — tombol Temukan: buka file manager di mesin server
     │   ├── connect.js      — panel Sambung (URL + QR)
     │   ├── pwa.js          — registrasi service worker + UI install
     │   ├── mobile.js       — wake lock, beforeunload, cek ruang disk

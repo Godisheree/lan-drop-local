@@ -336,6 +336,18 @@ async function main() {
     check('/dashboard tanpa sesi tidak membocorkan riwayat',
       !/transfer-saved|savedTo/.test(dash.text), `status=${dash.status} ${dash.text.length}B`);
 
+    // /reveal hanya melayani berkas di folder simpan/upload. Path di luar itu
+    // tidak boleh jadi cara membuka folder mana pun di mesin host.
+    for (const attempt of [path.join(ROOT, 'package.json'), '/etc/passwd', '']) {
+      const res = await api(aPorts.http, '/reveal', { body: { path: attempt } });
+      check(`reveal menolak path di luar folder simpan: ${attempt || '(kosong)'}`,
+        res.status === 400, `${res.status}`);
+    }
+    const noTarget = await api(aPorts.http, '/reveal', { body: {} });
+    check('reveal menolak body tanpa path/id', noTarget.status === 400, `${noTarget.status}`);
+    const ghostId = await api(aPorts.http, '/reveal', { body: { id: 'tidak-ada' } });
+    check('reveal menolak id riwayat yang tidak dikenal', ghostId.status === 404, `${ghostId.status}`);
+
     // ── 3. Protokol TCP: masukan cacat ─────────────────────────────────────
     section('Protokol TCP — masukan cacat');
 

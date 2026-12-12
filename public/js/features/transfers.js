@@ -10,6 +10,7 @@ import { formatBytes, formatSpeed, formatDuration, formatPath } from '../core/fo
 import { getState, updateSpeed } from '../core/state.js';
 import { showToast, announce } from './notify.js';
 import { attachThumbnail } from './thumbnail.js';
+import { canReveal, findButton } from './reveal.js';
 import { t } from '../core/i18n.js';
 
 /** @type {Map<string, HTMLElement>} batchId -> elemen batch */
@@ -296,7 +297,7 @@ export function updateTransferItem(requestId, data) {
   if (data.savedTo) {
     let pathRow = item.querySelector('.tf-path');
     if (!pathRow) {
-      pathRow = el('div', { class: 'tf-path' }, [
+      const actions = [
         el('span', { class: 'tf-path-value', title: data.savedTo, text: formatPath(data.savedTo) }),
         el('button', {
           class: 'tf-path-copy',
@@ -304,7 +305,11 @@ export function updateTransferItem(requestId, data) {
           'aria-label': t('toast.copyFolder'),
           onclick: () => copyText(data.savedTo, t('toast.folderCopied')),
         }, t('modal.copy')),
-      ]);
+      ];
+      // Hanya di mesin yang menjalankan server: file manager yang dibuka
+      // adalah file manager mesin itu, bukan perangkat pengirim.
+      if (canReveal()) actions.push(findButton({ path: data.savedTo }, 'tf-path-copy'));
+      pathRow = el('div', { class: 'tf-path' }, actions);
       item.appendChild(pathRow);
     }
   }
