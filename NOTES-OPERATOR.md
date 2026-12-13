@@ -161,3 +161,36 @@ sendiri gagal jalan (port dipakai), dashboard-nya belum ada untuk dibaca.
    mis. "OPPO A38"). Mau namain sendiri: `DEVICE_NAME="HP-Umi" node server/index.js`.
 
 Panduan pasang ke layar utama: `docs/guides/install-pwa.md`
+
+## Tes 2 device (HP ↔ laptop) — pakai API, jangan tap layar
+
+> Diminta owner 2026-12-14. Baca ini dulu sebelum menyentuh HP lewat adb.
+
+**Jangan menekan-nekan layar HP dengan `adb shell input tap` untuk menggerakkan UI.**
+HP menjalankan server LAN DROP sendiri (port 3000), jadi pakai API HTTP-nya. Tap hanya
+untuk satu hal yang memang harus di layar (mis. menekan "Terima" sekali), dan sebaiknya
+minta owner yang menekan.
+
+**Menyambungkan HP tanpa kabel:**
+```bash
+adb pair <IP>:<PORT_PAIRING> <KODE 6 DIGIT>   # port dari dialog "Pair device with pairing code"
+adb connect <IP>:<PORT_CONNECT>              # port dari layar "Wireless debugging"
+adb mdns services                           # kalau port pairing/connect tidak kelihatan
+```
+Port pairing dan port connect BERBEDA; `adb pair` ke port connect gagal
+("protocol fault (couldn't read status message)").
+
+**Mengambil kunci akses HP:** buka panel Connect di HP (satu tap, atau minta owner),
+lalu URL `http://<IP>:3000/?k=<kunci>` dipakai untuk memanggil API HP dari laptop.
+
+**Yang bisa dikerjakan lewat API, bukan tap:**
+- terima/tolak permintaan: `POST /transfer/respond {requestId, accept}`
+- status/progres: `GET /transfer/pending`, `GET /transfer/progress/<id>`
+- kirim dari laptop: `POST /transfer/request` lalu `POST /transfer/send-file`
+- verifikasi hasil: ukuran/MD5, entri `history.json`, `POST /reveal {id}` untuk tombol Find
+
+**Diagnostik HP (boleh adb, read-only):** `adb exec-out screencap -p` untuk screenshot,
+`adb shell uiautomator dump` untuk struktur UI, `adb shell md5sum` untuk checksum.
+
+Catatan urutan: `adb pair` dulu, baru `adb connect`; pairing code sekali pakai dan
+kedaluwarsa. Contoh yang berhasil: HP OPPO CPH2579 (Android) di 192.168.1.7.
