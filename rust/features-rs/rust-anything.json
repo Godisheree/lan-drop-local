@@ -1,0 +1,776 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "public/js/features/",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "features-rs",
+  "exports": [
+    {
+      "name": "closeTopModal",
+      "file": "public/js/features/a11y.js",
+      "line": 117,
+      "params": [],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "hasOpenModal",
+      "file": "public/js/features/a11y.js",
+      "line": 134,
+      "params": [],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "openModal",
+      "file": "public/js/features/a11y.js",
+      "line": 147,
+      "params": [
+        {
+          "name": "modalId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "opts",
+          "ts_type": "unknown",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "openConnectPanel",
+      "file": "public/js/features/connect.js",
+      "line": 320,
+      "params": [],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "toTransferTarget",
+      "file": "public/js/features/devices.js",
+      "line": 30,
+      "params": [
+        {
+          "name": "device",
+          "ts_type": "object",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ip: string, port: number, targetName: string}",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "batchSizeLabel",
+      "file": "public/js/features/devices.js",
+      "line": 258,
+      "params": [
+        {
+          "name": "items",
+          "ts_type": "Array<{fileSize: number}>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isWakeLockSupported",
+      "file": "public/js/features/mobile.js",
+      "line": 33,
+      "params": [],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "requestWakeLock",
+      "file": "public/js/features/mobile.js",
+      "line": 41,
+      "params": [],
+      "returns": "Promise<boolean>",
+      "is_async": true,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "checkDiskSpace",
+      "file": "public/js/features/mobile.js",
+      "line": 135,
+      "params": [
+        {
+          "name": "bytes",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Promise<{ok: boolean, free: number, needed: number}|null>",
+      "is_async": true,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isSoundEnabled",
+      "file": "public/js/features/notify.js",
+      "line": 198,
+      "params": [],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "canRegisterServiceWorker",
+      "file": "public/js/features/pwa.js",
+      "line": 24,
+      "params": [],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isStandalone",
+      "file": "public/js/features/pwa.js",
+      "line": 40,
+      "params": [],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "detectPlatform",
+      "file": "public/js/features/pwa.js",
+      "line": 52,
+      "params": [],
+      "returns": "'ios'|'android'|'desktop'",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "promptInstall",
+      "file": "public/js/features/pwa.js",
+      "line": 187,
+      "params": [],
+      "returns": "Promise<'accepted'|'dismissed'|null>",
+      "is_async": true,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "canReveal",
+      "file": "public/js/features/reveal.js",
+      "line": 20,
+      "params": [],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cancelUpload",
+      "file": "public/js/features/send.js",
+      "line": 372,
+      "params": [
+        {
+          "name": "requestId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "submitComposer",
+      "file": "public/js/features/text.js",
+      "line": 26,
+      "params": [],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isOverlayIdle",
+      "file": "public/js/features/text.js",
+      "line": 112,
+      "params": [],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isComposerActive",
+      "file": "public/js/features/text.js",
+      "line": 119,
+      "params": [],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "loadTheme",
+      "file": "public/js/features/theme.js",
+      "line": 21,
+      "params": [],
+      "returns": "'light'|'dark'|'system'",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "getTheme",
+      "file": "public/js/features/theme.js",
+      "line": 70,
+      "params": [],
+      "returns": "'light'|'dark'|'system'",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "getEffectiveTheme",
+      "file": "public/js/features/theme.js",
+      "line": 106,
+      "params": [],
+      "returns": "'light'|'dark'",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isThumbnailableName",
+      "file": "public/js/features/thumbnail.js",
+      "line": 15,
+      "params": [
+        {
+          "name": "fileName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "thumbnailUrl",
+      "file": "public/js/features/thumbnail.js",
+      "line": 28,
+      "params": [
+        {
+          "name": "thumbnailId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "updateStickyProgress",
+      "file": "public/js/features/transfers.js",
+      "line": 712,
+      "params": [],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "getFocusable",
+      "file": "public/js/features/a11y.js",
+      "line": 21,
+      "reason": "uses `HTMLElement`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "trapFocus",
+      "file": "public/js/features/a11y.js",
+      "line": 41,
+      "reason": "uses `HTMLElement`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "closeModal",
+      "file": "public/js/features/a11y.js",
+      "line": 170,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "registerShortcut",
+      "file": "public/js/features/a11y.js",
+      "line": 186,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "initShortcuts",
+      "file": "public/js/features/a11y.js",
+      "line": 220,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "loadAutoApprove",
+      "file": "public/js/features/autoapprove.js",
+      "line": 23,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "renderAutoApprove",
+      "file": "public/js/features/autoapprove.js",
+      "line": 33,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "setupAutoApprove",
+      "file": "public/js/features/autoapprove.js",
+      "line": 39,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "renderConnectPanel",
+      "file": "public/js/features/connect.js",
+      "line": 168,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "copyText",
+      "file": "public/js/features/connect.js",
+      "line": 255,
+      "reason": "uses `HTMLElement`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "closeConnectPanel",
+      "file": "public/js/features/connect.js",
+      "line": 335,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "setLanUrls",
+      "file": "public/js/features/connect.js",
+      "line": 344,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "renderDevices",
+      "file": "public/js/features/devices.js",
+      "line": 105,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "setupDragDrop",
+      "file": "public/js/features/devices.js",
+      "line": 171,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "setupFileInputs",
+      "file": "public/js/features/devices.js",
+      "line": 216,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "openFilePicker",
+      "file": "public/js/features/devices.js",
+      "line": 239,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "reportError",
+      "file": "public/js/features/devices.js",
+      "line": 249,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "renderGallery",
+      "file": "public/js/features/gallery.js",
+      "line": 54,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "renderHistory",
+      "file": "public/js/features/history.js",
+      "line": 18,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "fetchAndRenderHistory",
+      "file": "public/js/features/history.js",
+      "line": 79,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "setupHistory",
+      "file": "public/js/features/history.js",
+      "line": 94,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "initLocale",
+      "file": "public/js/features/locale.js",
+      "line": 136,
+      "reason": "uses `HTMLElement`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "releaseWakeLock",
+      "file": "public/js/features/mobile.js",
+      "line": 60,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "initMobileHardening",
+      "file": "public/js/features/mobile.js",
+      "line": 150,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "warnDiskSpace",
+      "file": "public/js/features/mobile.js",
+      "line": 168,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "initLiveRegion",
+      "file": "public/js/features/notify.js",
+      "line": 25,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "announce",
+      "file": "public/js/features/notify.js",
+      "line": 41,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "showToast",
+      "file": "public/js/features/notify.js",
+      "line": 69,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "incrementBadge",
+      "file": "public/js/features/notify.js",
+      "line": 104,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "applyBadge",
+      "file": "public/js/features/notify.js",
+      "line": 113,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "clearBadge",
+      "file": "public/js/features/notify.js",
+      "line": 121,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "setSoundEnabled",
+      "file": "public/js/features/notify.js",
+      "line": 191,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "playChime",
+      "file": "public/js/features/notify.js",
+      "line": 207,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "notify",
+      "file": "public/js/features/notify.js",
+      "line": 257,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "clearToasts",
+      "file": "public/js/features/notify.js",
+      "line": 269,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "showPairingScreen",
+      "file": "public/js/features/pairing.js",
+      "line": 22,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "setupPaste",
+      "file": "public/js/features/paste.js",
+      "line": 39,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "registerServiceWorker",
+      "file": "public/js/features/pwa.js",
+      "line": 70,
+      "reason": "prints (`console.warn`): the recording only compares return values, not output"
+    },
+    {
+      "name": "applyUpdate",
+      "file": "public/js/features/pwa.js",
+      "line": 99,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "healStaleShell",
+      "file": "public/js/features/pwa.js",
+      "line": 122,
+      "reason": "prints (`console.warn`): the recording only compares return values, not output"
+    },
+    {
+      "name": "markShellHealthy",
+      "file": "public/js/features/pwa.js",
+      "line": 156,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "setupInstallPrompt",
+      "file": "public/js/features/pwa.js",
+      "line": 167,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "renderInstallSection",
+      "file": "public/js/features/pwa.js",
+      "line": 242,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "initPwa",
+      "file": "public/js/features/pwa.js",
+      "line": 294,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "pollPending",
+      "file": "public/js/features/receive.js",
+      "line": 21,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "acceptCurrent",
+      "file": "public/js/features/receive.js",
+      "line": 189,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "rejectCurrent",
+      "file": "public/js/features/receive.js",
+      "line": 245,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "setupRequestModal",
+      "file": "public/js/features/receive.js",
+      "line": 269,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "findFile",
+      "file": "public/js/features/reveal.js",
+      "line": 29,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "findButton",
+      "file": "public/js/features/reveal.js",
+      "line": 44,
+      "reason": "uses `HTMLElement`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "sendBatch",
+      "file": "public/js/features/send.js",
+      "line": 89,
+      "reason": "uses `File`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "waitForAccept",
+      "file": "public/js/features/send.js",
+      "line": 179,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "sendText",
+      "file": "public/js/features/send.js",
+      "line": 385,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "setupTextComposer",
+      "file": "public/js/features/text.js",
+      "line": 42,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "openComposer",
+      "file": "public/js/features/text.js",
+      "line": 64,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "hideComposer",
+      "file": "public/js/features/text.js",
+      "line": 95,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "showTextOverlay",
+      "file": "public/js/features/text.js",
+      "line": 127,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "hideTextOverlay",
+      "file": "public/js/features/text.js",
+      "line": 159,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "copyCurrentText",
+      "file": "public/js/features/text.js",
+      "line": 188,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "setupTextOverlay",
+      "file": "public/js/features/text.js",
+      "line": 228,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "pollReceivedTexts",
+      "file": "public/js/features/text.js",
+      "line": 243,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "setTheme",
+      "file": "public/js/features/theme.js",
+      "line": 35,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "applyTheme",
+      "file": "public/js/features/theme.js",
+      "line": 50,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "setupThemeToggle",
+      "file": "public/js/features/theme.js",
+      "line": 78,
+      "reason": "uses `HTMLElement`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "attachThumbnail",
+      "file": "public/js/features/thumbnail.js",
+      "line": 43,
+      "reason": "uses `HTMLElement`, a type the bridge cannot see through: a class or library type crosses as a plain JSON object"
+    },
+    {
+      "name": "addTransferItem",
+      "file": "public/js/features/transfers.js",
+      "line": 178,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "updateTransferItem",
+      "file": "public/js/features/transfers.js",
+      "line": 241,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "finalizeTransfer",
+      "file": "public/js/features/transfers.js",
+      "line": 447,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "pollProgress",
+      "file": "public/js/features/transfers.js",
+      "line": 463,
+      "reason": "calls its parameter `onComplete`: a function value cannot cross the bridge"
+    },
+    {
+      "name": "stopProgress",
+      "file": "public/js/features/transfers.js",
+      "line": 606,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "cancelTransfer",
+      "file": "public/js/features/transfers.js",
+      "line": 623,
+      "reason": "returns nothing: the recording only compares return values, so a port that does nothing would pass"
+    },
+    {
+      "name": "retryTransfer",
+      "file": "public/js/features/transfers.js",
+      "line": 652,
+      "reason": "calls its parameter `onResent`: a function value cannot cross the bridge"
+    }
+  ],
+  "end_state": "scaffold"
+}
