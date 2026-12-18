@@ -95,25 +95,41 @@ impl Thumbnails {
         id
     }
 
+    /// Daftarkan ulang id dari history saat start (file sudah ada di disk) —
+    /// tanpa ini thumbnail hilang dari galeri setelah restart.
+    pub fn register_existing(&self, id: &str, path: &Path) {
+        if id.len() != 16 || !id.chars().all(|c| c.is_ascii_hexdigit()) {
+            return;
+        }
+        if !path.exists() {
+            return;
+        }
+        if let Ok(mut files) = self.files.lock() {
+            files.entry(id.to_ascii_lowercase()).or_insert_with(|| {
+                path.to_path_buf()
+            });
+        }
+    }
+
     fn cached(&self, id: &str) -> PathBuf {
         self.cache_dir.join(format!("{id}.jpg"))
     }
 
     /// `None` = id tidak dikenal atau thumbnail tidak bisa dibuat (404).
     pub async fn get(self: &Arc<Self>, id: &str) -> Option<(Vec<u8>, &'static str)> {
+        let cached = self.cached(id);
+        if let Ok(bytes) = tokio::fs::read(&cached).await {
+            if !bytes.is_empty() {
+                return Some((bytes, "image/jpeg"));
+            }
+        }
+
         let path = {
             let files = self.files.lock().ok()?;
             files.get(id)?.clone()
         };
         if !path.exists() {
             return None;
-        }
-
-        let cached = self.cached(id);
-        if let Ok(bytes) = tokio::fs::read(&cached).await {
-            if !bytes.is_empty() {
-                return Some((bytes, "image/jpeg"));
-            }
         }
 
         let me = self.clone();

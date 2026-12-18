@@ -61,10 +61,13 @@ cargo build --release --manifest-path rust/Cargo.toml -p lan-drop-desktop
 ./rust/target/release/lan-drop-desktop
 ```
 
-Fase 1 jendela native berisi: daftar **Perangkat** (kirim file/teks), **Transfer**
-(aktif + batal + terima/tolak), dan **Teks** (pesan masuk + tandai dibaca). Tombol
-**Buka Dashboard** membuka halaman dashboard di browser. Paket `.deb`/`.exe`/`.dmg`
-masih memakai binary Tauri lama (`lan-drop`) sampai fase packaging dikerjakan.
+Jendela native berisi: daftar **Perangkat** (kirim file/teks), **Transfer**
+(aktif + batal + terima/tolak), **Teks** (pesan masuk + tandai dibaca),
+**Galeri** (thumbnail foto/video dari riwayat), **Riwayat** (semua transfer,
+buka folder file), dan **Sambung** (QR + alamat LAN/Tailscale untuk perangkat
+lain). Tombol **Buka Dashboard** membuka halaman dashboard di browser. Paket
+`.deb`/`.exe`/`.dmg` masih memakai binary Tauri lama (`lan-drop`) sampai fase
+packaging dikerjakan.
 
 
 Before the desktop shell existed this project shipped as a Node CLI/Electron app.

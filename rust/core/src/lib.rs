@@ -169,6 +169,13 @@ pub async fn start_server(http_port: Option<u16>) -> Result<ServerHandle, String
     // Cache thumbnail di folder data: bertahan antar restart, dan ikut hilang
     // kalau pengguna menghapus folder data (bukan folder simpan filenya).
     let thumbnails = Arc::new(Thumbnails::new(data_dir.join("thumbnails")));
+    for entry in history.list() {
+        let id = entry.get("thumbnailId").and_then(serde_json::Value::as_str);
+        let saved = entry.get("savedTo").and_then(serde_json::Value::as_str);
+        if let (Some(id), Some(saved)) = (id, saved) {
+            thumbnails.register_existing(id, std::path::Path::new(saved));
+        }
+    }
     let transfers = Arc::new(Transfers::new());
 
     let http_port = match http_port {

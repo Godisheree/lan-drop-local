@@ -7,6 +7,7 @@
 
 slint::include_modules!();
 
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -17,7 +18,7 @@ use lan_drop_core::transfer::{
 };
 use lan_drop_core::{platform, print_banner, start_server};
 use serde_json::Value;
-use slint::{ModelRc, SharedString, VecModel, Weak};
+use slint::{Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel, Weak};
 
 struct Snap {
     devices: Vec<Device>,
@@ -31,7 +32,12 @@ fn field(v: &Value, key: &str) -> String {
 }
 
 fn num(v: &Value, key: &str) -> u64 {
-    v.get(key).and_then(Value::as_u64).unwrap_or(0)
+    v.get(key)
+        .and_then(|x| {
+            x.as_u64()
+                .or_else(|| x.as_f64().map(|f| f.max(0.0) as u64))
+        })
+        .unwrap_or(0)
 }
 
 fn human(bytes: u64) -> String {
@@ -52,6 +58,238 @@ fn human(bytes: u64) -> String {
 fn toast(weak: &Weak<AppWindow>, message: impl Into<String>) {
     let message = SharedString::from(message.into());
     let _ = weak.upgrade_in_event_loop(move |ui| ui.set_toast(message));
+}
+
+fn ago(now: u128, ts: u128) -> String {
+    let mins = now.saturating_sub(ts) / 60_000;
+    if mins < 1 {
+        "baru saja".to_string()
+    } else if mins < 60 {
+        format!("{mins} mnt lalu")
+    } else if mins < 60 * 24 {
+        format!("{} jam lalu", mins / 60)
+    } else {
+        format!("{} hari lalu", mins / (60 * 24))
+    }
+}
+
+fn status_label(status: &str) -> &'static str {
+    match status {
+        "completed" => "Selesai",
+        "failed" => "Gagal",
+        "cancelled" => "Dibatalkan",
+        "rejected" => "Ditolak",
+        "unconfirmed" => "Belum pasti",
+        _ => "Diproses",
+    }
+}
+
+fn build_history(state: &Arc<AppState>) -> Vec<HistoryItem> {
+    let now = lan_drop_core::state::now_ms();
+    state
+        .history
+        .list()
+        .into_iter()
+        .map(|e| {
+            let direction = field(&e, "direction");
+            let arrow = if direction == "receive" { "←" } else { "→" };
+            let status = field(&e, "status");
+            let reason = field(&e, "reason");
+            let detail = if reason.is_empty() {
+                status_label(&status).to_string()
+            } else {
+                format!("{}: {reason}", status_label(&status))
+            };
+            let meta = format!(
+                "{arrow} {}  ·  {}  ·  {}",
+                field(&e, "peer"),
+                human(num(&e, "fileSize")),
+                ago(now, num(&e, "ts") as u128)
+            );
+            let saved = e.get("savedTo").and_then(Value::as_str).unwrap_or("");
+            let can_open = !saved.is_empty() && std::path::Path::new(saved).exists();
+            HistoryItem {
+                hid: field(&e, "id").into(),
+                title: field(&e, "fileName").into(),
+                detail: detail.into(),
+                meta: meta.into(),
+                status: status.into(),
+                can_open,
+            }
+        })
+        .collect()
+}
+
+#[derive(Clone)]
+struct RawThumb {
+    width: u32,
+    height: u32,
+    rgba: Vec<u8>,
+}
+
+impl RawThumb {
+    fn to_image(&self) -> Image {
+        let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(self.width, self.height);
+        buffer.make_mut_bytes().copy_from_slice(&self.rgba);
+        Image::from_rgba8(buffer)
+    }
+}
+
+struct GalleryData {
+    gid: String,
+    title: String,
+    meta: String,
+    thumb: Arc<RawThumb>,
+}
+
+fn decode_thumb(bytes: &[u8]) -> Option<RawThumb> {
+    let img = image::load_from_memory(bytes).ok()?;
+    let thumb = img.thumbnail(240, 180);
+    let rgba = thumb.to_rgba8();
+    let (width, height) = (rgba.width(), rgba.height());
+    if width == 0 || height == 0 {
+        return None;
+    }
+    Some(RawThumb {
+        width,
+        height,
+        rgba: rgba.into_raw(),
+    })
+}
+
+async fn build_gallery(
+    state: &Arc<AppState>,
+    cache: &mut HashMap<String, Arc<RawThumb>>,
+    failed: &mut HashSet<String>,
+) -> Vec<GalleryData> {
+    let now = lan_drop_core::state::now_ms();
+    let mut out = Vec::new();
+    for e in state.history.list() {
+        if out.len() >= 24 {
+            break;
+        }
+        if field(&e, "status") != "completed" {
+            continue;
+        }
+        let Some(tid) = e.get("thumbnailId").and_then(Value::as_str) else {
+            continue;
+        };
+        if tid.is_empty() {
+            continue;
+        }
+        let tid = tid.to_string();
+        let img = if let Some(img) = cache.get(&tid) {
+            Some(img.clone())
+        } else if failed.contains(&tid) {
+            None
+        } else {
+            match state.thumbnails.get(&tid).await {
+                Some((bytes, _)) => {
+                    let decoded = tokio::task::spawn_blocking(move || decode_thumb(&bytes))
+                        .await
+                        .ok()
+                        .flatten();
+                    match decoded {
+                        Some(img) => {
+                            let img = Arc::new(img);
+                            cache.insert(tid.clone(), img.clone());
+                            Some(img)
+                        }
+                        None => {
+                            failed.insert(tid.clone());
+                            None
+                        }
+                    }
+                }
+                None => {
+                    failed.insert(tid.clone());
+                    None
+                }
+            }
+        };
+        let Some(thumb) = img else {
+            continue;
+        };
+        let direction = field(&e, "direction");
+        let arrow = if direction == "receive" { "←" } else { "→" };
+        let meta = format!(
+            "{arrow} {}  ·  {}  ·  {}",
+            field(&e, "peer"),
+            human(num(&e, "fileSize")),
+            ago(now, num(&e, "ts") as u128)
+        );
+        out.push(GalleryData {
+            gid: field(&e, "id"),
+            title: field(&e, "fileName"),
+            meta,
+            thumb,
+        });
+    }
+    out
+}
+
+fn build_qr(text: &str) -> Option<Image> {
+    let code = qrcode::QrCode::new(text.as_bytes()).ok()?;
+    let n = code.width();
+    let modules = code.to_vec();
+    if n == 0 || modules.len() != n * n {
+        return None;
+    }
+    let quiet = 4usize;
+    let total = n + quiet * 2;
+    let cell = (240 / total).max(2);
+    let size = (total * cell) as u32;
+    let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(size, size);
+    buffer.make_mut_bytes().fill(255);
+    {
+        let bytes = buffer.make_mut_bytes();
+        let stride = size as usize;
+        for y in 0..n {
+            for x in 0..n {
+                if !modules[y * n + x] {
+                    continue;
+                }
+                for dy in 0..cell {
+                    for dx in 0..cell {
+                        let px = (quiet + x) * cell + dx;
+                        let py = (quiet + y) * cell + dy;
+                        let idx = (py * stride + px) * 4;
+                        bytes[idx] = 0;
+                        bytes[idx + 1] = 0;
+                        bytes[idx + 2] = 0;
+                    }
+                }
+            }
+        }
+    }
+    Some(Image::from_rgba8(buffer))
+}
+
+fn build_urls(state: &Arc<AppState>, port: u16) -> Vec<UrlItem> {
+    let key = state.access_key();
+    let mut urls: Vec<UrlItem> = platform::lan_interfaces()
+        .into_iter()
+        .map(|(name, ip, _)| UrlItem {
+            label: format!("LAN · {name}").into(),
+            url: format!("http://{ip}:{port}/?k={key}").into(),
+        })
+        .collect();
+    if let Some(ts) = platform::own_addresses()
+        .into_iter()
+        .find(|a| platform::is_tailscale_ipv4(a))
+    {
+        urls.push(UrlItem {
+            label: "Tailscale".into(),
+            url: format!("http://{ts}:{port}/?k={key}").into(),
+        });
+    }
+    if urls.is_empty() {
+        urls.push(UrlItem {
+            label: "Lokal".into(),
+            url: format!("http://127.0.0.1:{port}/?k={key}").into(),
+        });
+    }
+    urls
 }
 
 fn gather(state: &Arc<AppState>) -> Snap {
@@ -337,11 +575,67 @@ fn main() {
         "http://localhost:{http_port}\nhttp://{lan_ip}:{http_port}"
     )));
 
+    let urls = build_urls(&state, http_port);
+    let first_url = urls
+        .first()
+        .map(|u| u.url.to_string())
+        .unwrap_or_default();
+    ui.set_urls(ModelRc::new(VecModel::from(urls)));
+    if !first_url.is_empty() {
+        if let Some(qr) = build_qr(&first_url) {
+            ui.set_qr(qr);
+        }
+        ui.set_selected_url(SharedString::from(first_url.clone()));
+        ui.set_connect_url(SharedString::from(first_url));
+    }
+
     ui.on_open_browser({
         move || {
             let _ = std::process::Command::new("xdg-open")
                 .arg(format!("http://localhost:{http_port}/dashboard"))
                 .spawn();
+        }
+    });
+
+    ui.on_select_url({
+        let weak = ui.as_weak();
+        move |url| {
+            let url = url.to_string();
+            let qr = build_qr(&url);
+            if let Some(ui) = weak.upgrade() {
+                ui.set_connect_url(SharedString::from(url));
+                if let Some(qr) = qr {
+                    ui.set_qr(qr);
+                }
+            }
+        }
+    });
+
+    ui.on_reveal({
+        let weak = ui.as_weak();
+        let state = state.clone();
+        move |id| {
+            let id = id.to_string();
+            let saved = state.history.get(&id).and_then(|entry| {
+                entry
+                    .get("savedTo")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+            });
+            let Some(path) = saved else {
+                toast(&weak, "File tidak ditemukan di riwayat.");
+                return;
+            };
+            if !std::path::Path::new(&path).exists() {
+                toast(&weak, "File sudah tidak ada di disk.");
+                return;
+            }
+            let weak = weak.clone();
+            std::thread::spawn(move || {
+                if let Err(err) = platform::reveal_in_file_manager(std::path::Path::new(&path)) {
+                    toast(&weak, format!("Gagal membuka folder: {err}"));
+                }
+            });
         }
     });
 
@@ -477,6 +771,51 @@ fn main() {
         });
         if res.is_err() {
             break;
+        }
+    });
+
+    // Riwayat, galeri + thumbnail, dan QR: lebih jarang (1,5 dtk) dan
+    // terpisah dari poll 450 ms supaya pembuatan thumbnail (ffmpeg) tidak
+    // menahan daftar perangkat/progres transfer.
+    let weak_slow = ui.as_weak();
+    let slow_state = state.clone();
+    rt.spawn(async move {
+        let mut cache: HashMap<String, Arc<RawThumb>> = HashMap::new();
+        let mut failed: HashSet<String> = HashSet::new();
+        let mut last_hist = String::new();
+        let mut last_gal = String::new();
+        loop {
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+            let hist = build_history(&slow_state);
+            let hist_sig = hist
+                .iter()
+                .map(|h| format!("{}:{}:{}:{}", h.hid, h.status, h.can_open, h.meta))
+                .collect::<Vec<_>>()
+                .join("|");
+            let gal = build_gallery(&slow_state, &mut cache, &mut failed).await;
+            let gal_sig = gal
+                .iter()
+                .map(|g| format!("{}:{}", g.gid, g.title))
+                .collect::<Vec<_>>()
+                .join("|");
+            if hist_sig != last_hist || gal_sig != last_gal {
+                last_hist = hist_sig;
+                last_gal = gal_sig;
+                let weak = weak_slow.clone();
+                let _ = weak.upgrade_in_event_loop(move |ui| {
+                    ui.set_history(ModelRc::new(VecModel::from(hist)));
+                    let gallery: Vec<GalleryItem> = gal
+                        .into_iter()
+                        .map(|g| GalleryItem {
+                            gid: g.gid.into(),
+                            title: g.title.into(),
+                            meta: g.meta.into(),
+                            thumb: g.thumb.to_image(),
+                        })
+                        .collect();
+                    ui.set_gallery(ModelRc::new(VecModel::from(gallery)));
+                });
+            }
         }
     });
 
