@@ -1427,6 +1427,26 @@ pub async fn start_file_send(
     request_id: &str,
     file_path: &str,
 ) -> Result<u64, String> {
+    start_file_send_inner(state, request_id, file_path, false).await
+}
+
+/// Varian untuk jendela native (in-process, path file asli pilihan pengguna).
+/// Jalur HTTP tetap wajib lewat folder upload; jendela desktop dipercaya
+/// karena tidak ada input jaringan yang menentukan `file_path`.
+pub async fn start_file_send_local(
+    state: Arc<AppState>,
+    request_id: &str,
+    file_path: &str,
+) -> Result<u64, String> {
+    start_file_send_inner(state, request_id, file_path, true).await
+}
+
+async fn start_file_send_inner(
+    state: Arc<AppState>,
+    request_id: &str,
+    file_path: &str,
+    trusted_local: bool,
+) -> Result<u64, String> {
     let (mut stream, resume_offset, file_name) = {
         let mut outgoing = state
             .transfers
@@ -1449,7 +1469,11 @@ pub async fn start_file_send(
         (stream, entry.resume_offset, entry.file_name.clone())
     };
 
-    let upload_path = assert_inside_uploads(&state, file_path)?;
+    let upload_path = if trusted_local {
+        PathBuf::from(file_path)
+    } else {
+        assert_inside_uploads(&state, file_path)?
+    };
     if !upload_path.exists() {
         return Err(format!("File not found: {}", upload_path.display()));
     }

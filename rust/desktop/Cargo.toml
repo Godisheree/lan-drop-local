@@ -1,0 +1,26 @@
+[package]
+name = "lan-drop-desktop"
+version = "0.1.5"
+edition = "2021"
+description = "LAN DROP — jendela native Slint (tanpa WebKit, tanpa Electron)."
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "lan-drop-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+slint-build = "1"
+
+[dependencies]
+lan-drop-core = { path = "../core" }
+slint = { version = "1", default-features = false, features = [
+    "std",
+    "compat-1-2",
+    "backend-winit-x11",
+    "renderer-software",
+    "software-renderer-systemfonts",
+] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+serde_json = "1"

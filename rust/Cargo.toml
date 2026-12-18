@@ -1,5 +1,5 @@
 [workspace]
-members = ["core", "app", "gallery", "features-rs"]
+members = ["core", "app", "gallery", "features-rs", "desktop"]
 resolver = "2"
 
 [profile.release]

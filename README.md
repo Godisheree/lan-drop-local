@@ -48,22 +48,24 @@ straight in the save folder on your PC (or the other way around).
 
 ## Install
 
-The desktop app is native Rust (Tauri) — no Node, no Electron at runtime. `public/`
-is served as-is by the Rust server inside the same process.
+The desktop app is native Rust with a Slint window (`lan-drop-desktop`) — no Node,
+no Electron, no WebKitGTK/WebView at runtime. The Rust core runs in the same
+process; `public/` is still served for phones on the same Wi-Fi.
 
-**Build from source** (needs a Rust toolchain and the WebKitGTK dev packages):
+**Build from source** (needs a Rust toolchain and X11/Wayland + font packages):
 
 ```bash
 git clone https://github.com/Godisheree/lan-drop-local
 cd lan-drop-local
-cargo build --release --manifest-path rust/Cargo.toml
-./rust/target/release/lan-drop
+cargo build --release --manifest-path rust/Cargo.toml -p lan-drop-desktop
+./rust/target/release/lan-drop-desktop
 ```
 
-Linux packages for building: `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev
-librsvg2-dev libsoup-3.0-dev pkg-config build-essential`. At runtime the tray needs
-`libayatana-appindicator3`; without it the app still runs, it just prints a line and
-opens the window only.
+Fase 1 jendela native berisi: daftar **Perangkat** (kirim file/teks), **Transfer**
+(aktif + batal + terima/tolak), dan **Teks** (pesan masuk + tandai dibaca). Tombol
+**Buka Dashboard** membuka halaman dashboard di browser. Paket `.deb`/`.exe`/`.dmg`
+masih memakai binary Tauri lama (`lan-drop`) sampai fase packaging dikerjakan.
+
 
 Before the desktop shell existed this project shipped as a Node CLI/Electron app.
 Those entrypoints (`main.js`, `preload.js`, `tui.js`) are gone; `npm` is now only used
@@ -72,9 +74,10 @@ core is compared against.
 
 ## Usage
 
-1. Run `./rust/target/release/lan-drop` (or `npm start`, or `cargo run --release -p lan-drop`).
-2. A window opens on `http://127.0.0.1:3000`; the terminal also prints the LAN address,
-   e.g. `http://192.168.x.x:3000/dashboard`, for phones on the same Wi-Fi.
+1. Run `./rust/target/release/lan-drop-desktop` (or `npm start`).
+2. A native window opens; the server listens on `http://127.0.0.1:3000`, and the
+   terminal also prints the LAN address, e.g. `http://192.168.x.x:3000/dashboard`,
+   for phones on the same Wi-Fi.
 3. **The monitor page (`/dashboard`) asks for a PIN.** The default PIN is `123456`,
    and the login page shows that hint until you change it. Change it from the
    dashboard (PIN card) so nobody else on the same Wi-Fi can open your transfer
@@ -162,20 +165,21 @@ Everything that runs is Rust, in one workspace:
 - `rust/core` — HTTP API, UDP discovery, TCP transfer, resume, PIN sessions,
   thumbnails, settings. Exposed as a library (`lan_drop_core`) and a CLI binary
   (`lan-drop-core`).
-- `rust/app` — the desktop binary (`lan-drop`). It starts the core with
-  `start_server`, then opens a WebKit window on `http://127.0.0.1:<port>`. Tray,
-  single window, clean shutdown, and `--core` for headless use. No IPC layer: the
-  window talks to the same HTTP endpoints a phone does.
+- `rust/desktop` — the native desktop window (`lan-drop-desktop`, Slint software
+  renderer) + `--core` for headless use. The core runs in-process and the UI reads
+  `Arc<AppState>` directly.
+- `rust/app` — the old Tauri/WebKitGTK binary (`lan-drop`), kept for packaging
+  until the native window replaces it on every platform.
 
 Wire protocol is identical to the old Node implementation — same TCP frames, same
 UDP announce, same resume key, same access cookie — so old and new clients still
 transfer to each other. `public/` is untouched, no build step.
 
 ```bash
-npm start                            # desktop app (build + run)
+npm start                            # native desktop app (build + run)
 npm run server                       # headless core, no window
 npm run core:build                   # cargo build --release -p lan-drop-core
-npm run app:build                    # cargo build --release -p lan-drop
+npm run app:build                    # cargo build --release -p lan-drop-desktop
 npm run core:test                    # Rust unit tests
 npm run check:rust-core              # end-to-end: two cores, text/file/resume/cancel
 npm run check:rust-hardening         # abuse: bad frames, floods, traversal, restarts
