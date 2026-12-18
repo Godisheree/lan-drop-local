@@ -65,9 +65,13 @@ Jendela native berisi: daftar **Perangkat** (kirim file/teks), **Transfer**
 (aktif + batal + terima/tolak), **Teks** (pesan masuk + tandai dibaca),
 **Galeri** (thumbnail foto/video dari riwayat), **Riwayat** (semua transfer,
 buka folder file), dan **Sambung** (QR + alamat LAN/Tailscale untuk perangkat
-lain). Tombol **Buka Dashboard** membuka halaman dashboard di browser. Paket
-`.deb`/`.exe`/`.dmg` masih memakai binary Tauri lama (`lan-drop`) sampai fase
-packaging dikerjakan.
+lain). Tombol **Buka Dashboard** membuka halaman dashboard di browser yang
+sekarang ramping: Status (+ ringkasan discovery), Penyimpanan, Auto-accept,
+PIN, dan Log. Paket `.deb` Linux native + tar.gz portable dibangun dengan
+`bash scripts/package-linux.sh` (butuh binary release; hasil di `dist/`).
+Windows, macOS, dan Android masih memakai paket Tauri lama (`rust/app`) di
+CI sampai packaging native lintas-OS dikerjakan; Android/PWA tetap jalan
+untuk mobile lewat UI `public/` yang sama.
 
 
 Before the desktop shell existed this project shipped as a Node CLI/Electron app.
@@ -97,21 +101,29 @@ core is compared against.
 Headless / server mode — same binary, no window:
 
 ```bash
-./rust/target/release/lan-drop --core     # or --headless, or LANDROP_HEADLESS=1
+./rust/target/release/lan-drop-desktop --core   # or --headless, or LANDROP_HEADLESS=1
 ```
 
-Packaging uses the Tauri CLI from cargo:
+Native Linux packaging (jendela Slint, tanpa Tauri/WebKit):
+
+```bash
+cargo build --release --manifest-path rust/Cargo.toml -p lan-drop-desktop
+bash scripts/package-linux.sh   # or: npm run package:linux
+# dist/lan-drop_0.1.5_amd64.deb + dist/lan-drop-0.1.5-linux-amd64.tar.gz
+sudo apt install ./dist/lan-drop_0.1.5_amd64.deb
+```
+
+Windows, macOS, and Android still use the legacy Tauri CLI from cargo:
 
 ```bash
 cargo install tauri-cli --version '^2'
-npm run bundle:linux     # .deb, .rpm
 npm run bundle           # whatever the host builds (.exe on Windows, .dmg on macOS)
 npm run android:apk      # 32-bit + 64-bit + universal .apk (JDK 17 + NDK, see the guide)
 ```
 
 | Platform | Artifact | Status |
 |---|---|---|
-| Linux | `.deb`, `.rpm` | built and shipped in 0.1.5 |
+| Linux | native Slint `.deb` + portable `.tar.gz` (Tauri `.rpm` lama) | `.deb` built locally via `package-linux.sh`; `.rpm` from Tauri CI |
 | Windows | NSIS `.exe` | built and shipped in 0.1.5 |
 | macOS | `.app`, universal `.dmg` (Intel + Apple Silicon) | built and shipped in 0.1.5 |
 | Android | `.apk` 32-bit, 64-bit, dan universal — signed | built and shipped in 0.1.5; hasil terima langsung masuk Galeri (`Pictures/Movies/Music/LAN DROP`) |

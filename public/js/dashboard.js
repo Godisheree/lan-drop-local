@@ -15,7 +15,7 @@
  */
 import { api, postJson } from './core/api.js';
 import { el, clear, byId, ipText } from './core/dom.js';
-import { formatBytes, formatDuration, formatDateTime, formatTime, formatSpeed } from './core/format.js';
+import { formatBytes, formatDuration, formatDateTime, formatTime } from './core/format.js';
 import { healStaleShell, markShellHealthy } from './features/pwa.js';
 import { t, initI18n, onLocaleChange } from './core/i18n.js';
 
@@ -39,40 +39,8 @@ const POLL_MS = {
   discovery: 2000,
   disk: 15000,
   auto: 15000,
-  peers: 2500,
-  active: 1000, // kartu progres: di atas 1 dtk kelihatan seperti gambar mati
-  history: 5000,
   log: 2000,
 };
-
-// Dipetakan ke key kamus, bukan teks jadi: label ini dibuat ulang setiap
-// render, jadi harus ikut bahasa aktif saat itu.
-const STATUS_KEY = {
-  pending: 'dashboard.statusPending',
-  accepted: 'dashboard.statusAccepted',
-  transferring: 'dashboard.statusRunning',
-  completed: 'dashboard.statusCompleted',
-  unconfirmed: 'dashboard.statusUnconfirmed',
-  disconnected: 'dashboard.statusDisconnected',
-  failed: 'dashboard.statusFailed',
-  rejected: 'dashboard.statusRejected',
-  cancelled: 'dashboard.statusCancelled',
-};
-
-const STATUS_STATE = {
-  completed: 'ok',
-  transferring: 'ok',
-  accepted: 'ok',
-  pending: 'warn',
-  unconfirmed: 'warn',
-  disconnected: 'warn',
-  failed: 'err',
-  rejected: 'err',
-  cancelled: 'err',
-};
-
-// Jalur peer di URL: `?via=lan|tailscale`. Tanpa ini server pakai LAN.
-const VIA = new URLSearchParams(window.location.search).get('via') || undefined;
 
 // ---------------------------------------------------------------------------
 // State
@@ -86,7 +54,6 @@ let lastLogId = 0; // id terakhir — dipakai `?since=` supaya polling ringan
 let logPrimed = false; // log lama (300 baris pertama) jangan dianggap "error baru"
 let lastSeenErrorId = 0;
 let unseenErrors = 0; // error yang belum dibaca user — angka ini muncul di judul tab
-let historyRows = [];
 let errorShown = false;
 
 // Jawaban /status terakhir. Uptime tidak ditampilkan apa adanya: yang disimpan
@@ -96,8 +63,6 @@ let errorShown = false;
 let serverStatus = null;
 
 const uptimeDd = el('dd'); // node tetap yang ditulis ulang tiap detik (lihat paintUptime)
-const transferSnapshots = new Map(); // requestId → { bytes, at } buat hitung kecepatan
-const openDetails = new Set(); // baris riwayat yang sedang dibuka (bertahan walau refresh)
 
 const $ = {
   device: byId('dashDevice'),
@@ -106,7 +71,6 @@ const $ = {
   error: byId('dashError'),
   statusKv: byId('statusKv'),
   discReady: byId('discReady'),
-  discBody: byId('discBody'),
   discKv: byId('discKv'),
   diskValue: byId('diskValue'),
   diskBar: byId('diskBar'),
@@ -123,16 +87,6 @@ const $ = {
   pinSave: byId('pinSave'),
   pinLogout: byId('pinLogout'),
   pinMsg: byId('pinMsg'),
-  peerCount: byId('peerCount'),
-  peerBody: byId('peerBody'),
-  activeCount: byId('activeCount'),
-  activeBody: byId('activeBody'),
-  histFilter: byId('histFilter'),
-  histCount: byId('histCount'),
-  histClear: byId('histClear'),
-  histBody: byId('histBody'),
-  gallery: byId('gallery'),
-  galleryEmpty: byId('galleryEmpty'),
   logCount: byId('logCount'),
   logFollow: byId('logFollow'),
   logErrorsOnly: byId('logErrorsOnly'),
@@ -204,37 +158,11 @@ function toast(message, level = 'ok') {
   setTimeout(() => node.remove(), level === 'err' ? 6000 : 3000);
 }
 
-/** Tag status berwarna (lihat .dash-tag[data-state] di dashboard.css). */
-function statusTag(status) {
-  return el('span', {
-    class: 'dash-tag',
-    dataset: { state: STATUS_STATE[status] || '' },
-    text: STATUS_KEY[status] ? t(STATUS_KEY[status]) : dash(status),
-  });
-}
-
-/** Baris tabel dari daftar sel (string atau Node). */
-function row(cells) {
-  return el('tr', {}, cells.map((cell) => el('td', {}, cell)));
-}
-
 /** Kelompokkan node ke satu DocumentFragment supaya DOM cuma di-update sekali. */
 function group(nodes) {
   const frag = document.createDocumentFragment();
   for (const node of nodes) frag.appendChild(node);
   return frag;
-}
-
-/** Isi tabel; kalau kosong, satu baris "kosong" yang melebar sejumlah kolom. */
-function fillTable(tbody, columns, rows, emptyText) {
-  clear(tbody);
-  if (rows.length === 0) {
-    tbody.appendChild(
-      el('tr', {}, el('td', { class: 'dash-empty', colspan: String(columns), text: emptyText }))
-    );
-    return;
-  }
-  tbody.appendChild(group(rows));
 }
 
 /** Isi <dl> dari pasangan [label, nilai]. */
@@ -318,30 +246,28 @@ async function refreshDiscovery() {
   $.discReady.textContent = d.ready ? t('dashboard.ready') : t('dashboard.problem');
   $.discReady.dataset.state = d.ready ? 'ok' : 'err';
 
-  const rows = (d.interfaces || []).map((iface) =>
-    row([
-      ipText(dash(iface.address), 'dash-mono'),
-      ipText(dash(iface.broadcast), 'dash-mono'),
-      iface.bound ? t('dashboard.yes') : t('dashboard.no'),
-      iface.lastSentAt ? ago(iface.lastSentAt) : t('dashboard.never'),
-      iface.lastError
-        ? el('span', { class: 'dash-tag', dataset: { state: 'err' }, text: iface.lastError })
-        : '—',
-    ])
-  );
-  fillTable($.discBody, 5, rows, t('dashboard.noInterface'));
+  const interfaces = d.interfaces || [];
+  const ifaceNodes = [];
+  for (const iface of interfaces) {
+    ifaceNodes.push(
+      el('span', { class: 'dash-mono' }, [
+        ipText(dash(iface.address)),
+        ' → ',
+        ipText(dash(iface.broadcast)),
+        iface.bound ? ' ✓' : ' ✗',
+      ])
+    );
+  }
 
   const listener = d.listener || {};
   const peers = d.peers || {};
   const ts = d.tailscale || {};
 
   fillKv($.discKv, [
+    [t('dashboard.interface'), ifaceNodes.length ? el('span', {}, ifaceNodes) : t('dashboard.noInterface')],
     [t('dashboard.listener'), t('connect.listenerPort', { port: dash(listener.port), state: listener.bound ? t('dashboard.boundState') : t('dashboard.unboundState') })],
     [t('dashboard.listenerError'), listener.error ? el('span', { class: 'dash-tag', dataset: { state: 'err' }, text: listener.error }) : '—'],
     // `ago()` mengembalikan ELEMEN (biar bisa dihitung ulang tiap detik).
-    // Dulu di sini dipakai `agoText()` — string mati yang tidak ikut
-    // `tickAges()`, jadi "sinyal terakhir" beku di angka terakhir poll dan
-    // baru meloncat saat poll berikutnya. Sekarang elemennya hidup.
     [
       t('dashboard.peersKnown'),
       [el('span', { text: `${dash(peers.count)} — ${t('dashboard.lastSignal')}` }), peers.lastAnnounceAt ? ago(peers.lastAnnounceAt) : el('span', { text: t('dashboard.noneYet') })],
@@ -492,239 +418,7 @@ async function logout() {
 }
 
 // ---------------------------------------------------------------------------
-// 5. Perangkat online
-// ---------------------------------------------------------------------------
-
-async function refreshPeers() {
-  const devices = await api(VIA ? `/devices?via=${encodeURIComponent(VIA)}` : '/devices');
-
-  $.peerCount.textContent = String(devices.length);
-
-  const rows = devices.map((peer) =>
-    row([
-      dash(peer.deviceName),
-      ipText(dash(peer.ip), 'dash-mono'),
-      peer.via === 'tailscale' ? 'Tailscale' : 'LAN',
-      dash(peer.port),
-      dash(peer.transferPort),
-      ago(peer.lastSeen),
-    ])
-  );
-  fillTable($.peerBody, 6, rows, t('dashboard.noPeer'));
-}
-
-// ---------------------------------------------------------------------------
-// 6. Transfer aktif
-// ---------------------------------------------------------------------------
-
-/**
- * Kecepatan & sisa waktu dari selisih dua polling. Server cuma memberi
- * `bytesTransferred` (angka keras), jadi kecepatannya dihitung di sini — tanpa
- * ini kartu cuma bilang "45%", dan "45%"-nya diam 2 menit tidak bisa dibedakan
- * antara lambat atau macet.
- */
-function measure(t) {
-  const now = Date.now();
-  const bytes = Number(t.bytesTransferred) || 0;
-  const prev = transferSnapshots.get(t.requestId);
-  transferSnapshots.set(t.requestId, { bytes, at: now });
-
-  if (!prev || bytes <= prev.bytes || now <= prev.at) return { speed: 0, eta: 0 };
-
-  const speed = ((bytes - prev.bytes) / (now - prev.at)) * 1000;
-  const remaining = Math.max(0, (Number(t.fileSize) || 0) - bytes);
-  return { speed, eta: speed > 0 ? remaining / speed : 0 };
-}
-
-async function refreshActive() {
-  const transfers = await api('/transfer/active');
-
-  $.activeCount.textContent = String(transfers.length);
-
-  // Snapshot transfer yang sudah tidak ada dibuang — kalau tidak, peta ini
-  // tumbuh terus sepanjang umur halaman.
-  const alive = new Set(transfers.map((t) => t.requestId));
-  for (const id of transferSnapshots.keys()) if (!alive.has(id)) transferSnapshots.delete(id);
-
-  const rows = transfers.map((tr) => {
-    const percent = Number(tr.percent) || 0;
-    const { speed, eta } = measure(tr);
-
-    const progress = el('div', { class: 'dash-progress' }, [
-      el('div', { class: 'dash-progress-track' }, [
-        el('span', { class: 'dash-progress-fill', style: { width: `${percent}%` } }),
-      ]),
-      el('span', { class: 'dash-mono', text: `${percent}%` }),
-    ]);
-
-    if (speed > 0) {
-      progress.appendChild(
-        el('span', { class: 'dash-mono dash-speed', text: t('transfer.speedEta', { speed: formatSpeed(speed), remaining: formatDuration(eta) }) })
-      );
-    }
-
-    const cancel = el('button', {
-      class: 'dash-btn dash-btn-danger',
-      type: 'button',
-      text: t('modal.cancel'),
-      title: t('transfer.cancelAction'),
-      onclick: () => cancelTransfer(tr.requestId, tr.direction === 'receive' ? 'receive' : 'send', cancel),
-    });
-
-    return row([
-      tr.direction === 'receive' ? t('field.received') : t('field.sent'),
-      el('div', { class: 'dash-file', text: dash(tr.fileName), title: dash(tr.fileName) }),
-      formatBytes(tr.fileSize),
-      dash(tr.peer),
-      statusTag(tr.status),
-      tr.bytesTransferred ? progress : el('span', { class: 'dash-mono', text: dash(tr.status) }),
-      cancel,
-    ]);
-  });
-  fillTable($.activeBody, 7, rows, t('dashboard.noActive'));
-}
-
-async function cancelTransfer(requestId, role, button) {
-  button.disabled = true;
-  try {
-    await postJson(`/transfer/cancel/${encodeURIComponent(requestId)}`, { role });
-    toast(role === 'receive' ? t('dashboard.incomingCancelled') : t('dashboard.transferCancelled'));
-    await refreshActive();
-  } catch (err) {
-    button.disabled = false;
-    $.error.hidden = false;
-    $.error.textContent = t('dashboard.cancelFailed', { reason: err.message });
-  }
-}
-
-// ---------------------------------------------------------------------------
-// 7. Riwayat + galeri
-// ---------------------------------------------------------------------------
-
-function matchesHistoryFilter(entry, filter) {
-  if (filter === 'all') return true;
-  if (filter === 'send' || filter === 'receive') return entry.direction === filter;
-  return entry.status === filter;
-}
-
-function renderHistory() {
-  const filter = $.histFilter.value;
-  const visible = historyRows.filter((entry) => matchesHistoryFilter(entry, filter));
-
-  $.histCount.textContent = `${visible.length}/${historyRows.length}`;
-
-  const rows = [];
-  for (const entry of visible) {
-    // Kunci stabil supaya baris yang sedang dibuka tetap terbuka setelah
-    // polling riwayat berikutnya (kartu ini di-refresh tiap 5 dtk).
-    const key = `${entry.ts}-${entry.fileName}-${entry.direction}`;
-    const isOpen = openDetails.has(key);
-
-    const main = row([
-      formatDateTime(entry.ts),
-      entry.direction === 'receive' ? t('field.received') : t('field.sent'),
-      statusTag(entry.status),
-      el('div', { class: 'dash-file', text: dash(entry.fileName), title: dash(entry.fileName) }),
-      entry.fileSize ? formatBytes(entry.fileSize) : '—',
-      dash(entry.peer),
-      entry.savedTo
-        ? el('span', { class: 'dash-mono', text: entry.savedTo })
-        : entry.reason || '—',
-    ]);
-    main.classList.add('dash-row-click');
-    main.tabIndex = 0;
-    main.setAttribute('aria-expanded', String(isOpen));
-
-    // Tabel 7 kolom tidak kebaca di HP: satu klik buka rinciannya di bawah
-    // baris, bukan tooltip atau halaman baru.
-    const detail = el('tr', { class: 'dash-detail', hidden: !isOpen }, [
-      el('td', { colspan: '7' }, [
-        el('dl', { class: 'dash-kv' }, [
-          el('dt', { text: 'Waktu' }),
-          el('dd', { text: formatDateTime(entry.ts) }),
-          el('dt', { text: 'Arah' }),
-          el('dd', { text: entry.direction === 'receive' ? t('field.received') : t('field.sent') }),
-          el('dt', { text: 'Status' }),
-          el('dd', {}, [
-            statusTag(entry.status),
-            entry.reason ? el('span', { class: 'dash-detail-reason', text: entry.reason }) : null,
-          ]),
-          el('dt', { text: 'File' }),
-          el('dd', { class: 'dash-mono', text: dash(entry.fileName) }),
-          el('dt', { text: 'Ukuran' }),
-          el('dd', { text: entry.fileSize ? formatBytes(entry.fileSize) : '—' }),
-          el('dt', { text: t('field.peer') }),
-          el('dd', { text: dash(entry.peer) }),
-          el('dt', { text: t('field.savedTo') }),
-          el('dd', { class: 'dash-mono', text: dash(entry.savedTo) }),
-        ]),
-      ]),
-    ]);
-
-    const toggle = () => {
-      const nowOpen = detail.hidden;
-      detail.hidden = !nowOpen;
-      main.setAttribute('aria-expanded', String(nowOpen));
-      if (nowOpen) openDetails.add(key);
-      else openDetails.delete(key);
-    };
-
-    main.addEventListener('click', toggle);
-    main.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      toggle();
-    });
-
-    rows.push(main, detail);
-  }
-
-  fillTable($.histBody, 7, rows, t('dashboard.historyEmpty'));
-
-  renderGallery();
-}
-
-function renderGallery() {
-  // Thumbnail cuma ada untuk file gambar/video yang diterima — itu saja yang
-  // bisa ditampilkan. Ambil 12 terbaru.
-  const withThumbs = historyRows.filter((entry) => entry.thumbnailId).slice(0, 12);
-
-  clear($.gallery);
-  $.galleryEmpty.hidden = withThumbs.length > 0;
-
-  $.gallery.appendChild(
-    group(
-      withThumbs.map((entry) =>
-        el('figure', { class: 'dash-thumb', title: dash(entry.fileName) }, [
-          // src dibuat dari id heksadesimal yang dipetakan server — bukan path.
-          el('img', { src: `/thumbnail/${entry.thumbnailId}`, alt: dash(entry.fileName), loading: 'lazy' }),
-          el('figcaption', { class: 'dash-thumb-caption', text: dash(entry.fileName) }),
-        ])
-      )
-    )
-  );
-}
-
-async function refreshHistory() {
-  historyRows = await api('/history');
-  renderHistory();
-}
-
-async function clearHistory() {
-  if (!window.confirm(t('dashboard.clearConfirm'))) return;
-  $.histClear.disabled = true;
-  try {
-    await postJson('/history/clear', {});
-    historyRows = [];
-    renderHistory();
-    toast(t('dashboard.cleared'));
-  } finally {
-    $.histClear.disabled = false;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// 8. Log server
+// 5. Log server
 // ---------------------------------------------------------------------------
 
 function visibleLogLines() {
@@ -854,9 +548,6 @@ function startPolling() {
   schedule('discovery', refreshDiscovery);
   schedule('disk', refreshDisk);
   schedule('auto', refreshAuto);
-  schedule('peers', refreshPeers);
-  schedule('active', refreshActive);
-  schedule('history', refreshHistory);
   schedule('log', refreshLog);
 }
 
@@ -884,7 +575,6 @@ byId('dashReload').addEventListener('click', () => {
   lastSeenErrorId = 0;
   unseenErrors = 0;
   paintErrorBadge();
-  transferSnapshots.clear(); // angka kecepatan lama jangan dihitung ulang
   errorShown = false;
   $.error.hidden = true;
 
@@ -892,14 +582,6 @@ byId('dashReload').addEventListener('click', () => {
   startPolling();
   tick();
   toast(t('dashboard.reloaded'));
-});
-
-$.histFilter.addEventListener('change', renderHistory);
-$.histClear.addEventListener('click', () => {
-  clearHistory().catch((err) => {
-    $.error.hidden = false;
-    $.error.textContent = t('dashboard.clearFailed', { reason: err.message });
-  });
 });
 
 $.logFollow.addEventListener('change', () => {

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#F7F7F9">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Dashboard monitoring server LAN DROP — discovery, peer, transfer, log.">
+  <meta name="description" content="Dashboard monitoring server LAN DROP — status, penyimpanan, PIN, log.">
   <meta name="robots" content="noindex">
 
   <title>LAN DROP — Dashboard</title>
@@ -34,37 +34,16 @@
   <div class="dash-error" id="dashError" role="alert" hidden></div>
 
   <main class="dash-grid">
-    <!-- 1. Status server -->
+    <!-- 1. Status server (termasuk ringkasan discovery) -->
     <section class="dash-card" aria-labelledby="hStatus">
-      <h2 class="dash-card-title" id="hStatus" data-i18n="dashboard.serverStatus">Server status</h2>
-      <dl class="dash-kv" id="statusKv"></dl>
-    </section>
-
-    <!-- 2. Penemuan perangkat -->
-    <section class="dash-card" aria-labelledby="hDiscovery">
-      <h2 class="dash-card-title" id="hDiscovery" data-i18n="dashboard.discovery">Device discovery
+      <h2 class="dash-card-title" id="hStatus" data-i18n="dashboard.serverStatus">Server status
         <span class="dash-badge" id="discReady" role="status">—</span>
       </h2>
-
-      <div class="dash-scroll">
-        <table class="dash-table" id="discTable">
-          <thead>
-            <tr>
-              <th scope="col" data-i18n="dashboard.interface">Interface</th>
-              <th scope="col" data-i18n="dashboard.broadcast">Broadcast</th>
-              <th scope="col" data-i18n="dashboard.bound">Bound</th>
-              <th scope="col" data-i18n="dashboard.lastSent">Last sent</th>
-              <th scope="col" data-i18n="dashboard.error">Error</th>
-            </tr>
-          </thead>
-          <tbody id="discBody"></tbody>
-        </table>
-      </div>
-
+      <dl class="dash-kv" id="statusKv"></dl>
       <dl class="dash-kv" id="discKv"></dl>
     </section>
 
-    <!-- 3. Ruang disk -->
+    <!-- 2. Ruang disk -->
     <section class="dash-card" aria-labelledby="hDisk">
       <h2 class="dash-card-title" id="hDisk" data-i18n="dashboard.storage">Storage</h2>
       <div class="dash-big" id="diskValue">—</div>
@@ -72,7 +51,7 @@
       <dl class="dash-kv" id="diskKv"></dl>
     </section>
 
-    <!-- 4. Terima otomatis -->
+    <!-- 3. Terima otomatis -->
     <section class="dash-card" aria-labelledby="hAuto">
       <h2 class="dash-card-title" id="hAuto" data-i18n="dashboard.autoAccept">Auto-accept</h2>
       <label class="dash-switch">
@@ -114,97 +93,7 @@
       <p class="dash-note" id="pinMsg" role="status"></p>
     </section>
 
-    <!-- 5. Perangkat terhubung -->
-    <section class="dash-card dash-span" aria-labelledby="hPeers">
-      <h2 class="dash-card-title" id="hPeers">
-        <span data-i18n="devices.heading">Connected devices</span>
-        <span class="dash-badge" id="peerCount">0</span>
-      </h2>
-      <div class="dash-scroll">
-        <table class="dash-table">
-          <thead>
-            <tr>
-              <th scope="col" data-i18n="field.device">Device</th>
-              <th scope="col" data-i18n="field.address">Address</th>
-              <th scope="col" data-i18n="field.route">Route</th>
-              <th scope="col" data-i18n="field.httpPort">HTTP port</th>
-              <th scope="col" data-i18n="field.transferPort">Transfer port</th>
-              <th scope="col" data-i18n="field.lastSeen">Last seen</th>
-            </tr>
-          </thead>
-          <tbody id="peerBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 6. Transfer berjalan -->
-    <section class="dash-card dash-span" aria-labelledby="hActive">
-      <h2 class="dash-card-title" id="hActive">
-        <span data-i18n="dashboard.activeTransfers">Running transfers</span>
-        <span class="dash-badge" id="activeCount">0</span>
-      </h2>
-      <div class="dash-scroll">
-        <table class="dash-table">
-          <thead>
-            <tr>
-              <th scope="col" data-i18n="field.direction">Direction</th>
-              <th scope="col" data-i18n="field.file">File</th>
-              <th scope="col" data-i18n="field.size">Size</th>
-              <th scope="col" data-i18n="field.peer">Peer</th>
-              <th scope="col" data-i18n="field.status">Status</th>
-              <th scope="col" data-i18n="field.progress">Progress</th>
-              <th scope="col" data-i18n="field.action">Action</th>
-            </tr>
-          </thead>
-          <tbody id="activeBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 7. Riwayat -->
-    <section class="dash-card dash-span" aria-labelledby="hHistory">
-      <h2 class="dash-card-title" id="hHistory" data-i18n="dashboard.transferHistory">Transfer history</h2>
-      <div class="dash-toolbar">
-        <label class="dash-field dash-field-inline">
-          <span class="dash-field-label">Tampilkan</span>
-          <select id="histFilter">
-            <option value="all" data-i18n="dashboard.filterAll">All</option>
-            <option value="send" data-i18n="dashboard.filterSent">Sent</option>
-            <option value="receive" data-i18n="dashboard.filterReceived">Received</option>
-            <option value="completed" data-i18n="dashboard.filterCompleted">Completed</option>
-            <option value="failed" data-i18n="dashboard.filterFailed">Failed</option>
-            <option value="unconfirmed" data-i18n="dashboard.filterUnconfirmed">Not confirmed</option>
-          </select>
-        </label>
-        <span class="dash-pill" id="histCount">0</span>
-        <button class="dash-btn dash-btn-danger" type="button" id="histClear" data-i18n="dashboard.clearHistory">Clear history</button>
-      </div>
-      <div class="dash-scroll dash-scroll-tall">
-        <table class="dash-table">
-          <thead>
-            <tr>
-              <th scope="col" data-i18n="field.time">Time</th>
-              <th scope="col" data-i18n="field.direction">Direction</th>
-              <th scope="col" data-i18n="field.status">Status</th>
-              <th scope="col" data-i18n="field.file">File</th>
-              <th scope="col" data-i18n="field.size">Size</th>
-              <th scope="col" data-i18n="field.peer">Peer</th>
-              <th scope="col" data-i18n="field.savedTo">Saved to</th>
-            </tr>
-          </thead>
-          <tbody id="histBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 8. Galeri -->
-    <section class="dash-card dash-span" aria-labelledby="hGallery">
-      <h2 class="dash-card-title" id="hGallery" data-i18n="gallery.heading">Gallery</h2>
-      <div class="dash-gallery" id="gallery"></div>
-      <p class="dash-note" id="galleryEmpty" data-i18n="gallery.empty">No images or video yet.</p>
-    </section>
-
-    <!-- 9. Log server -->
+    <!-- 6. Log server -->
     <section class="dash-card dash-span" aria-labelledby="hLog">
       <h2 class="dash-card-title" id="hLog">
         <span data-i18n="dashboard.logTitle">Server log</span>

@@ -26,12 +26,31 @@ CLI Tauri berasal dari cargo (bukan npm), supaya jalur build distribusi bersih:
 cargo install tauri-cli --version '^2'
 ```
 
-## Linux
+## Linux — desktop native (Slint)
+
+Jendela desktop baru (`rust/desktop`, binary `lan-drop-desktop`) tidak memakai
+WebKit/GTK. Paket `.deb` + tar.gz portable dibangun lokal:
+
+```bash
+cargo build --release --manifest-path rust/Cargo.toml -p lan-drop-desktop
+bash scripts/package-linux.sh
+# dist/lan-drop_<versi>_amd64.deb
+# dist/lan-drop-<versi>-linux-amd64.tar.gz
+sudo apt install ./dist/lan-drop_<versi>_amd64.deb
+```
+
+`.deb` memasang `/usr/bin/lan-drop-desktop` (+ symlink `lan-drop`), ikon,
+desktop entry, dan `Depends: libc6, libfontconfig1, libfreetype6, libgcc-s1,
+libx11-6, zenity` (ffmpeg direkomendasikan untuk thumbnail video).
+
+## Linux — Tauri lama (rpm/Windows/macOS/Android)
+
+Bundel lama masih dibangun dari `rust/app` (dipakai untuk rpm dan paket
+Windows/macOS/Android):
 
 ```bash
 cd rust/app
-cargo tauri build --bundles deb,rpm
-ls ../../target/release/bundle
+cargo tauri build --bundles rpm
 ```
 
 AppImage sengaja tidak dipakai: bundler Tauri 2.12 salah membaca hasil
@@ -147,8 +166,9 @@ Yang perlu diketahui tentang Android (jujur, bukan klaim):
 
 ## Rilis otomatis
 
-`.github/workflows/release.yml` membangun semuanya di runner aslinya
-(`ubuntu-22.04`, `windows-latest`, `macos-14`, `macos-13`) plus satu job
-Android, lalu mengunggah artefak. Tag `v*` memicunya. Build lintas-arsitektur
-tidak dipakai: `.dmg` dan NSIS butuh toolchain host, dan hasil cross-compile
-tidak boleh diklaim teruji.
+`.github/workflows/release.yml` membangun paket Tauri untuk semua platform di
+runner aslinya (`ubuntu-22.04`, `windows-latest`, `macos-15-intel`) plus satu
+job Android, lalu mengunggah artefak. Tag `v*` memicunya. Paket `.deb` native
+Slint dibuat lokal dengan `scripts/package-linux.sh` sampai job workflow
+khususnya ditambahkan. Build lintas-arsitektur tidak dipakai: `.dmg` dan NSIS
+butuh toolchain host, dan hasil cross-compile tidak boleh diklaim teruji.

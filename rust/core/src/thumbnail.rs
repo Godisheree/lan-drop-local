@@ -105,9 +105,9 @@ impl Thumbnails {
             return;
         }
         if let Ok(mut files) = self.files.lock() {
-            files.entry(id.to_ascii_lowercase()).or_insert_with(|| {
-                path.to_path_buf()
-            });
+            files
+                .entry(id.to_ascii_lowercase())
+                .or_insert_with(|| path.to_path_buf());
         }
     }
 

@@ -33,10 +33,7 @@ fn field(v: &Value, key: &str) -> String {
 
 fn num(v: &Value, key: &str) -> u64 {
     v.get(key)
-        .and_then(|x| {
-            x.as_u64()
-                .or_else(|| x.as_f64().map(|f| f.max(0.0) as u64))
-        })
+        .and_then(|x| x.as_u64().or_else(|| x.as_f64().map(|f| f.max(0.0) as u64)))
         .unwrap_or(0)
 }
 
@@ -231,7 +228,7 @@ async fn build_gallery(
 fn build_qr(text: &str) -> Option<Image> {
     let code = qrcode::QrCode::new(text.as_bytes()).ok()?;
     let n = code.width();
-    let modules = code.to_vec();
+    let modules = code.to_colors();
     if n == 0 || modules.len() != n * n {
         return None;
     }
@@ -246,7 +243,7 @@ fn build_qr(text: &str) -> Option<Image> {
         let stride = size as usize;
         for y in 0..n {
             for x in 0..n {
-                if !modules[y * n + x] {
+                if modules[y * n + x] != qrcode::Color::Dark {
                     continue;
                 }
                 for dy in 0..cell {
@@ -576,10 +573,7 @@ fn main() {
     )));
 
     let urls = build_urls(&state, http_port);
-    let first_url = urls
-        .first()
-        .map(|u| u.url.to_string())
-        .unwrap_or_default();
+    let first_url = urls.first().map(|u| u.url.to_string()).unwrap_or_default();
     ui.set_urls(ModelRc::new(VecModel::from(urls)));
     if !first_url.is_empty() {
         if let Some(qr) = build_qr(&first_url) {
@@ -652,10 +646,7 @@ fn main() {
             let rt = rt.clone();
             std::thread::spawn(move || {
                 let output = std::process::Command::new("zenity")
-                    .args([
-                        "--file-selection",
-                        "--title=Pilih file untuk dikirim",
-                    ])
+                    .args(["--file-selection", "--title=Pilih file untuk dikirim"])
                     .output();
                 let path = match output {
                     Ok(out) if out.status.success() => {
@@ -700,7 +691,9 @@ fn main() {
             let port = ui.get_text_target_port() as u16;
             let name = ui.get_text_target().to_string();
             if ip.is_empty() || port == 0 {
-                ui.set_toast(SharedString::from("Pilih perangkat dulu di halaman Perangkat."));
+                ui.set_toast(SharedString::from(
+                    "Pilih perangkat dulu di halaman Perangkat.",
+                ));
                 return;
             }
             ui.set_toast(SharedString::from("Mengirim teks…"));

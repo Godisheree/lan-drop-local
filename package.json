@@ -53,6 +53,7 @@
     "check:rust-ci": "node scripts/check-rust-ci.js",
     "desktop": "cargo run --release --manifest-path rust/Cargo.toml -p lan-drop-desktop",
     "app:build": "cargo build --release --manifest-path rust/Cargo.toml -p lan-drop-desktop",
+    "package:linux": "bash scripts/package-linux.sh",
     "check:desktop": "node scripts/check-desktop.js",
     "bundle": "cd rust/app && npx tauri build",
     "bundle:linux": "cd rust/app && npx tauri build --bundles deb,rpm,appimage",

@@ -66,8 +66,8 @@ check('.ip-blur yang sudah dibuka tidak diblur lagi',
   /\.ip-blur\.is-revealed\s*[,{][^}]*filter:\s*none/.test(baseCss));
 check('kartu perangkat memakai ipText()', devicesSrc.includes('ipText(`${device.ip}'));
 check('tidak ada lagi IP mentah lewat kelas dev-ip', !/class: 'dev-ip'/.test(devicesSrc));
-check('dashboard memakai ipText() (peer, interface, broadcast, Tailscale)',
-  (dashSrc.match(/ipText\(/g) || []).length >= 4,
+check('dashboard memakai ipText() (interface, broadcast, Tailscale)',
+  (dashSrc.match(/ipText\(/g) || []).length >= 3,
   `${(dashSrc.match(/ipText\(/g) || []).length} pemakaian`);
 
 /** Frame protokol transfer: panjang 4 byte big-endian + JSON. */
