@@ -37,6 +37,7 @@ export struct HistoryItem {
     status: string,
     can-open: bool,
     path: string,
+    is-text: bool,
 }
 
 export struct GalleryItem {
@@ -199,11 +200,13 @@ export component AppWindow inherits Window {
                     height: 32px;
                     vertical-alignment: center;
                 }
-                Rectangle { horizontal-stretch: 1; height: 32px; }
                 Text {
                     text: root.device-name;
                     color: Palette.muted;
                     font-size: 12px;
+                    horizontal-stretch: 1;
+                    horizontal-alignment: right;
+                    overflow: elide;
                     height: 32px;
                     vertical-alignment: center;
                 }
@@ -256,7 +259,8 @@ export component AppWindow inherits Window {
                         }
                     }
 
-                    ScrollView {
+                    if root.devices.length > 0 : ScrollView {
+                        vertical-stretch: 1;
                         VerticalLayout {
                             spacing: 10px;
                             for d in root.devices : Rectangle {
@@ -271,8 +275,8 @@ export component AppWindow inherits Window {
                                         spacing: 8px;
                                         VerticalLayout {
                                             horizontal-stretch: 1;
-                                            Text { text: d.name; color: Palette.text; font-size: 14px; font-weight: 600; }
-                                            Text { text: d.meta; color: Palette.muted; font-size: 11px; }
+                                            Text { text: d.name; color: Palette.text; font-size: 14px; font-weight: 600; overflow: elide; }
+                                            Text { text: d.meta; color: Palette.muted; font-size: 11px; overflow: elide; }
                                         }
                                     }
                                     HorizontalLayout {
@@ -282,6 +286,7 @@ export component AppWindow inherits Window {
                                     }
                                 }
                             }
+                            Rectangle { vertical-stretch: 1; }
                         }
                     }
                 }
@@ -296,6 +301,7 @@ export component AppWindow inherits Window {
                     padding: 18px;
                     spacing: 0;
                     ScrollView {
+                        vertical-stretch: 1;
                         VerticalLayout {
                             alignment: start;
                             spacing: 16px;
@@ -324,8 +330,8 @@ export component AppWindow inherits Window {
                                             spacing: 10px;
                                             VerticalLayout {
                                                 horizontal-stretch: 1;
-                                                Text { text: p.title; color: Palette.text; font-size: 13px; font-weight: 600; }
-                                                Text { text: p.detail; color: Palette.muted; font-size: 11px; }
+                                                Text { text: p.title; color: Palette.text; font-size: 13px; font-weight: 600; overflow: elide; }
+                                                Text { text: p.detail; color: Palette.muted; font-size: 11px; overflow: elide; }
                                             }
                                             Btn { label: "Terima"; primary: true; clicked => { root.accept(p.rid); } }
                                             Btn { label: "Tolak"; danger: true; clicked => { root.reject(p.rid); } }
@@ -354,7 +360,7 @@ export component AppWindow inherits Window {
                                                         font-weight: 600;
                                                         overflow: elide;
                                                     }
-                                                    Text { text: a.detail; color: Palette.muted; font-size: 11px; }
+                                                    Text { text: a.detail; color: Palette.muted; font-size: 11px; overflow: elide; }
                                                 }
                                                 Btn { label: "Batal"; danger: true; clicked => { root.cancel(a.rid, a.role); } }
                                             }
@@ -421,7 +427,7 @@ export component AppWindow inherits Window {
                                         VerticalLayout {
                                             horizontal-stretch: 1;
                                             Text { text: g.title; color: Palette.text; font-size: 13px; font-weight: 600; overflow: elide; }
-                                            Text { text: g.meta; color: Palette.muted; font-size: 11px; }
+                                            Text { text: g.meta; color: Palette.muted; font-size: 11px; overflow: elide; }
                                         }
                                         Btn { label: "Buka"; clicked => { root.reveal(g.gid); } }
                                     }
@@ -442,9 +448,8 @@ export component AppWindow inherits Window {
                                         spacing: 6px;
                                         HorizontalLayout {
                                             spacing: 8px;
-                                            Text { text: t.sender; color: Palette.accent; font-size: 11px; font-weight: 700; }
+                                            Text { text: t.sender; color: Palette.accent; font-size: 11px; font-weight: 700; horizontal-stretch: 1; overflow: elide; }
                                             Text { text: t.time; color: Palette.faint; font-size: 10px; vertical-alignment: center; }
-                                            Rectangle { horizontal-stretch: 1; }
                                             Btn { label: "Salin"; ghost: true; clicked => { root.copy-text(t.body); } }
                                             Btn { label: "Tandai dibaca"; ghost: true; clicked => { root.ack(t.tid); } }
                                         }
@@ -478,16 +483,18 @@ export component AppWindow inherits Window {
                                         VerticalLayout {
                                             horizontal-stretch: 1;
                                             Text { text: h.title; color: Palette.text; font-size: 13px; font-weight: 600; overflow: elide; }
-                                            Text { text: h.meta; color: Palette.muted; font-size: 11px; }
+                                            Text { text: h.meta; color: Palette.muted; font-size: 11px; overflow: elide; }
                                         }
                                         Text {
                                             text: h.detail;
                                             color: h.status == "completed" ? Palette.success : (h.status == "failed" || h.status == "rejected" ? Palette.danger : Palette.warning);
                                             font-size: 11px;
+                                            max-width: 150px;
+                                            overflow: elide;
                                             vertical-alignment: center;
                                         }
                                         if h.can-open : Btn { label: "Buka"; clicked => { root.reveal(h.hid); } }
-                                        Btn { label: "Salin nama"; ghost: true; clicked => { root.copy-text(h.title); } }
+                                        if !h.is-text : Btn { label: "Salin nama"; ghost: true; clicked => { root.copy-text(h.title); } }
                                         if h.path != "" : Btn { label: "Salin folder"; ghost: true; clicked => { root.copy-text(h.path); } }
                                     }
                                 }
@@ -530,6 +537,7 @@ export component AppWindow inherits Window {
                         font-size: 15px;
                         font-weight: 700;
                         horizontal-stretch: 1;
+                        overflow: elide;
                         vertical-alignment: center;
                     }
                     Btn { label: "Tutup"; ghost: true; clicked => { root.page = 0; } }

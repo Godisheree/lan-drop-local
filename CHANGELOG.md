@@ -20,8 +20,21 @@ naik-turun. Kontrak properti dan callback dengan `main.rs` tidak berubah.
 ### Added — tombol Salin di jendela Slint
 
 Tombol "Salin" pada Teks masuk (isi pesan), Riwayat ("Salin nama" dan
-"Salin folder"), dan modal Sambung (alamat terpilih). Clipboard lewat
-`xclip`/`xsel`/`wl-copy` (tanpa dependency baru).
+"Salin folder" khusus berkas — baris teks tidak punya), dan modal Sambung
+(alamat terpilih). Clipboard lewat `xclip`/`xsel`/`wl-copy` (tanpa dependency
+baru).
+
+### Fixed — validasi & tata letak jendela Slint
+
+- Baris riwayat "Teks" tidak lagi menampilkan "Salin nama"/"Salin folder";
+  "Buka" hanya untuk berkas diterima yang berstatus selesai dan masih ada.
+- Kartu perangkat tidak melar setinggi kolom (spacer di daftar), daftar
+  perangkat dan isi aktivitas memakai `vertical-stretch` yang benar.
+- Teks panjang (nama perangkat, pengirim, detail status, nama berkas) memakai
+  elide/`max-width` supaya tidak menabrak tombol di sebelahnya.
+- Toast hilang sendiri setelah 3,5 detik; server info modal Sambung jadi satu
+  baris; zenity yang tidak ada memberi pesan; draf teks dikosongkan tiap modal
+  dibuka.
 
 ## [0.1.5] — 2026-12-12
 

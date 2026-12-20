@@ -80,9 +80,29 @@ fn copy_clipboard(text: &str) -> Result<(), String> {
     Err("Tidak ada alat clipboard (xclip/xsel/wl-copy).".to_string())
 }
 
+fn clear_toast_later(weak: Weak<AppWindow>, sent: SharedString) {
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(3500));
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            if ui.get_toast() == sent {
+                ui.set_toast(SharedString::new());
+            }
+        });
+    });
+}
+
+fn toast_ui(ui: &AppWindow, message: impl Into<String>) {
+    let message = SharedString::from(message.into());
+    ui.set_toast(message.clone());
+    clear_toast_later(ui.as_weak(), message);
+}
+
 fn toast(weak: &Weak<AppWindow>, message: impl Into<String>) {
     let message = SharedString::from(message.into());
-    let _ = weak.upgrade_in_event_loop(move |ui| ui.set_toast(message));
+    let shown = message.clone();
+    let w = weak.clone();
+    let _ = weak.upgrade_in_event_loop(move |ui| ui.set_toast(shown));
+    clear_toast_later(w, message);
 }
 
 fn ago(now: u128, ts: u128) -> String {
@@ -125,14 +145,26 @@ fn build_history(state: &Arc<AppState>) -> Vec<HistoryItem> {
             } else {
                 format!("{}: {reason}", status_label(&status))
             };
-            let meta = format!(
-                "{arrow} {}  ·  {}  ·  {}",
-                field(&e, "peer"),
-                human(num(&e, "fileSize")),
-                ago(now, num(&e, "ts") as u128)
-            );
             let saved = e.get("savedTo").and_then(Value::as_str).unwrap_or("");
-            let can_open = !saved.is_empty() && std::path::Path::new(saved).exists();
+            let is_text = field(&e, "fileName") == "Teks" && saved.is_empty();
+            let can_open = direction == "receive"
+                && status == "completed"
+                && !saved.is_empty()
+                && std::path::Path::new(saved).exists();
+            let meta = if is_text {
+                format!(
+                    "{arrow} {}  ·  {}",
+                    field(&e, "peer"),
+                    ago(now, num(&e, "ts") as u128)
+                )
+            } else {
+                format!(
+                    "{arrow} {}  ·  {}  ·  {}",
+                    field(&e, "peer"),
+                    human(num(&e, "fileSize")),
+                    ago(now, num(&e, "ts") as u128)
+                )
+            };
             HistoryItem {
                 hid: field(&e, "id").into(),
                 title: field(&e, "fileName").into(),
@@ -141,6 +173,7 @@ fn build_history(state: &Arc<AppState>) -> Vec<HistoryItem> {
                 status: status.into(),
                 can_open,
                 path: saved.into(),
+                is_text,
             }
         })
         .collect()
@@ -598,7 +631,7 @@ fn main() {
         .map(|(_, ip, _)| ip)
         .unwrap_or_else(|| "127.0.0.1".to_string());
     ui.set_server_info(SharedString::from(format!(
-        "http://localhost:{http_port}\nhttp://{lan_ip}:{http_port}"
+        "http://localhost:{http_port}  ·  http://{lan_ip}:{http_port}"
     )));
 
     let urls = build_urls(&state, http_port);
@@ -693,7 +726,14 @@ fn main() {
                     Ok(out) if out.status.success() => {
                         String::from_utf8_lossy(&out.stdout).trim().to_string()
                     }
-                    _ => return,
+                    Ok(_) => {
+                        toast(&weak, "Pemilih file dibatalkan atau gagal.");
+                        return;
+                    }
+                    Err(err) => {
+                        toast(&weak, format!("zenity tidak tersedia: {err}"));
+                        return;
+                    }
                 };
                 if path.is_empty() {
                     return;
@@ -712,6 +752,7 @@ fn main() {
                 ui.set_text_target(name);
                 ui.set_text_target_ip(ip);
                 ui.set_text_target_port(port);
+                ui.set_text_draft(SharedString::new());
                 ui.set_page(2);
             }
         }
@@ -725,19 +766,17 @@ fn main() {
             let Some(ui) = weak.upgrade() else { return };
             let text = draft.to_string();
             if text.trim().is_empty() {
-                ui.set_toast(SharedString::from("Teks kosong."));
+                toast_ui(&ui, "Teks kosong.");
                 return;
             }
             let ip = ui.get_text_target_ip().to_string();
             let port = ui.get_text_target_port() as u16;
             let name = ui.get_text_target().to_string();
             if ip.is_empty() || port == 0 {
-                ui.set_toast(SharedString::from(
-                    "Pilih perangkat dulu di halaman Perangkat.",
-                ));
+                toast_ui(&ui, "Pilih perangkat dulu di halaman Perangkat.");
                 return;
             }
-            ui.set_toast(SharedString::from("Mengirim teks…"));
+            toast_ui(&ui, "Mengirim teks…");
             let weak = weak.clone();
             let state = state.clone();
             rt.spawn(async move {
@@ -752,7 +791,7 @@ fn main() {
         move |rid| match state.transfers.respond(&state, rid.as_str(), true, None) {
             Ok(_) => {
                 if let Some(ui) = weak.upgrade() {
-                    ui.set_toast(SharedString::from("Diterima — menunggu data…"));
+                    toast_ui(&ui, "Diterima — menunggu data…");
                 }
             }
             Err(err) => toast(&weak, err),
