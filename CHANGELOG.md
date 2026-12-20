@@ -5,6 +5,24 @@ Semua perubahan penting pada LAN DROP didokumentasikan di file ini.
 Format berdasarkan [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [Unreleased]
+
+### Changed — tata letak jendela native Slint mengikuti UI web
+
+Jendela Slint (`rust/desktop/ui/app.slint`) sekarang memakai tata letak yang
+sama dengan UI web: header di atas (logo, nama perangkat, tombol Sambung dan
+Dashboard), lalu dua kolom — daftar Perangkat di kiri; Transfer, Galeri, Teks
+masuk dan Riwayat di kanan. Panel Sambung (QR) dan komposer Teks menjadi modal
+di atas jendela, bukan halaman sidebar terpisah. Tombol dan teks header
+disejajarkan pada satu baris 32px supaya tidak lagi
+naik-turun. Kontrak properti dan callback dengan `main.rs` tidak berubah.
+
+### Added — tombol Salin di jendela Slint
+
+Tombol "Salin" pada Teks masuk (isi pesan), Riwayat ("Salin nama" dan
+"Salin folder"), dan modal Sambung (alamat terpilih). Clipboard lewat
+`xclip`/`xsel`/`wl-copy` (tanpa dependency baru).
+
 ## [0.1.5] — 2026-12-12
 
 ### Added — tombol "Temukan" untuk berkas yang diterima

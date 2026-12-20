@@ -52,6 +52,34 @@ fn human(bytes: u64) -> String {
     }
 }
 
+fn copy_clipboard(text: &str) -> Result<(), String> {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let tools: [(&str, &[&str]); 3] = [
+        ("xclip", &["-selection", "clipboard"]),
+        ("xsel", &["--clipboard", "--input"]),
+        ("wl-copy", &[]),
+    ];
+    for (cmd, args) in tools {
+        let Ok(mut child) = Command::new(cmd)
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+        else {
+            continue;
+        };
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(text.as_bytes());
+        }
+        if child.wait().map(|s| s.success()).unwrap_or(false) {
+            return Ok(());
+        }
+    }
+    Err("Tidak ada alat clipboard (xclip/xsel/wl-copy).".to_string())
+}
+
 fn toast(weak: &Weak<AppWindow>, message: impl Into<String>) {
     let message = SharedString::from(message.into());
     let _ = weak.upgrade_in_event_loop(move |ui| ui.set_toast(message));
@@ -112,6 +140,7 @@ fn build_history(state: &Arc<AppState>) -> Vec<HistoryItem> {
                 meta: meta.into(),
                 status: status.into(),
                 can_open,
+                path: saved.into(),
             }
         })
         .collect()
@@ -602,6 +631,18 @@ fn main() {
                     ui.set_qr(qr);
                 }
             }
+        }
+    });
+
+    ui.on_copy_text({
+        let weak = ui.as_weak();
+        move |text| {
+            let text = text.to_string();
+            let message = match copy_clipboard(&text) {
+                Ok(()) => "Disalin ke clipboard.".to_string(),
+                Err(err) => format!("Gagal menyalin: {err}"),
+            };
+            toast(&weak, message);
         }
     });
 
