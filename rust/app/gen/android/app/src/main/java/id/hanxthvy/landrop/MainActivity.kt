@@ -20,11 +20,6 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
 
-    // Folder simpan harus lewat Context, bukan path karangan Rust: sejak
-    // Android 10 aplikasi tidak boleh membuat /storage/emulated/0/Android/data
-    // sendiri, tapi getExternalFilesDir dilayani FUSE dan selalu bisa ditulis.
-    // Path-nya dicatat sebelum super.onCreate, karena di situlah Rust menyala
-    // dan membaca penanda ini.
     val recorded =
       runCatching {
         val dir = getExternalFilesDir("Download")
@@ -34,6 +29,18 @@ class MainActivity : TauriActivity() {
     android.util.Log.i("LanDrop", "folder simpan=$recorded")
 
     super.onCreate(savedInstanceState)
+
+    if (
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+    ) {
+      requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
+    }
+    runCatching {
+      val intent = Intent(this, LandropService::class.java)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
+      else startService(intent)
+    }.onFailure { android.util.Log.w("LanDrop", "service gagal: $it") }
 
     // Android 15 memaksa edge-to-edge untuk targetSdk 35+, jadi UI tetap
     // menggambar di bawah status bar kalau tidak diberi inset. Padding pada
@@ -86,12 +93,12 @@ class MainActivity : TauriActivity() {
     grantResults: IntArray
   ) {
     super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    if (requestCode == REQ_NOTIF) return
     if (requestCode != REQ_STORAGE) return
     if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) return
     explainStoragePermission()
   }
 
-  /** Ditolak sekali: minta lagi, atau arahkan ke halaman izin aplikasi. */
   private fun explainStoragePermission() {
     val canAskAgain =
       shouldShowRequestPermissionRationale(Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -129,5 +136,6 @@ class MainActivity : TauriActivity() {
   companion object {
     const val SAVE_DIR_MARKER = "landrop-save-dir"
     private const val REQ_STORAGE = 5001
+    private const val REQ_NOTIF = 5002
   }
 }

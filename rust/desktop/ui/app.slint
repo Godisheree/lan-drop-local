@@ -52,10 +52,7 @@ export struct UrlItem {
     url: string,
 }
 
-// ---------------------------------------------------------------------------
-// Palet tunggal (mengikuti nuansa UI web: permukaan terang di atas kanvas gelap,
-// aksen oren brand LAN DROP).
-// ---------------------------------------------------------------------------
+// Palet: docs/adr/0010 — hijau/merah/kuning milik status, bukan aksi.
 global Palette {
     out property <color> canvas: #0b0e14;
     out property <color> header: #0e1320;
@@ -65,7 +62,7 @@ global Palette {
     out property <color> border: #1f2937;
     out property <color> text: #ffffff;
     out property <color> muted: #8b98ad;
-    out property <color> faint: #5f6b7f;
+    out property <color> faint: #7b8798;
     out property <color> accent: #ff6b1a;
     out property <color> accent-strong: #c2410c;
     out property <color> success: #34c759;
@@ -79,10 +76,11 @@ component Btn inherits Rectangle {
     in property <bool> danger: false;
     in property <bool> dim: false;
     in property <bool> ghost: false;
+    in property <bool> compact: false;
     callback clicked();
-    width: max(56px, txt.preferred-width + 24px);
-    height: 32px;
-    border-radius: 8px;
+    preferred-width: root.compact ? max(44px, txt.preferred-width + 16px) : max(60px, txt.preferred-width + 24px);
+    height: root.compact ? 30px : 36px;
+    border-radius: root.compact ? 7px : 9px;
     background: root.ghost ? #00000000 : (root.danger ? #3a1512 : (root.primary ? Palette.accent : Palette.card-raised));
     border-width: root.ghost ? 0px : 1px;
     border-color: root.primary ? Palette.accent : (root.danger ? #5c221c : Palette.border);
@@ -90,7 +88,7 @@ component Btn inherits Rectangle {
     txt := Text {
         text: root.label;
         color: root.primary ? #ffffff : (root.danger ? #ff8a80 : (root.ghost ? Palette.muted : #e5edff));
-        font-size: 12px;
+        font-size: root.compact ? 11px : 12px;
         font-weight: 600;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -107,12 +105,11 @@ component Btn inherits Rectangle {
 
 component SectionTitle inherits Text {
     in property <string> title;
-    in property <string> hint: "";
     text: root.title;
     color: Palette.text;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
-    height: 22px;
+    height: 24px;
     vertical-alignment: center;
 }
 
@@ -124,12 +121,49 @@ component Pill inherits Rectangle {
     border-radius: 11px;
     background: root.tone.transparentize(0.85);
     lbl := Text {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
         text: root.label;
         color: root.tone;
         font-size: 10px;
         font-weight: 700;
         horizontal-alignment: center;
         vertical-alignment: center;
+    }
+}
+
+component StatusDot inherits Rectangle {
+    in property <color> tone: Palette.muted;
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: root.tone;
+}
+
+component TabButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback picked();
+    border-radius: 7px;
+    background: root.active ? Palette.card-raised : #00000000;
+    Text {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        text: root.label;
+        color: root.active ? Palette.text : Palette.muted;
+        font-size: 12px;
+        font-weight: root.active ? 700 : 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.picked(); }
     }
 }
 
@@ -147,6 +181,10 @@ export component AppWindow inherits Window {
     in-out property <[PendingItem]> pending;
     in-out property <[ActiveItem]> active;
     in-out property <[TextItem]> texts;
+    in-out property <bool> text-popup: false;
+    in-out property <string> text-popup-id: "";
+    in-out property <string> text-popup-sender: "";
+    in-out property <string> text-popup-body: "";
     in-out property <[HistoryItem]> history;
     in-out property <[GalleryItem]> gallery;
     in-out property <[UrlItem]> urls;
@@ -157,6 +195,7 @@ export component AppWindow inherits Window {
     in-out property <string> text-target-ip: "";
     in-out property <int> text-target-port: 0;
     in-out property <string> text-draft: "";
+    in-out property <int> side-tab: 0;
 
     callback send-file(string, int, string);
     callback open-text(string, int, string);
@@ -165,40 +204,61 @@ export component AppWindow inherits Window {
     callback reject(string);
     callback cancel(string, string);
     callback ack(string);
+    callback close-text-popup();
     callback refresh();
     callback open-browser();
     callback reveal(string);
     callback select-url(string);
     callback copy-text(string);
 
-    // =======================================================================
-    // Kerangka: header di atas, lalu dua kolom (Perangkat | Aktivitas).
-    // =======================================================================
     VerticalLayout {
         header := Rectangle {
-            height: 54px;
+            height: 56px;
             background: Palette.header;
+            Rectangle {
+                x: 0;
+                y: parent.height - 1px;
+                width: parent.width;
+                height: 1px;
+                background: Palette.border;
+            }
             HorizontalLayout {
                 padding-left: 18px;
                 padding-right: 14px;
-                padding-top: 11px;
-                padding-bottom: 11px;
+                padding-top: 10px;
+                padding-bottom: 10px;
                 spacing: 10px;
-                Text {
-                    text: "●";
-                    color: Palette.accent;
-                    font-size: 13px;
-                    height: 32px;
-                    vertical-alignment: center;
+                Rectangle {
+                    width: 28px;
+                    height: 28px;
+                    border-radius: 8px;
+                    background: @linear-gradient(135deg, Palette.accent 0%, Palette.accent-strong 100%);
+                    Text {
+                        x: 0;
+                        y: 0;
+                        width: parent.width;
+                        height: parent.height;
+                        text: "↓";
+                        color: #ffffff;
+                        font-size: 15px;
+                        font-weight: 800;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
                 }
                 Text {
                     text: "LAN DROP";
                     color: Palette.text;
-                    font-size: 17px;
+                    font-size: 16px;
                     font-weight: 800;
-                    letter-spacing: 0.6px;
-                    height: 32px;
+                    letter-spacing: 0.8px;
+                    height: 36px;
                     vertical-alignment: center;
+                }
+                Rectangle {
+                    width: 1px;
+                    height: 18px;
+                    background: Palette.border;
                 }
                 Text {
                     text: root.device-name;
@@ -207,7 +267,7 @@ export component AppWindow inherits Window {
                     horizontal-stretch: 1;
                     horizontal-alignment: right;
                     overflow: elide;
-                    height: 32px;
+                    height: 36px;
                     vertical-alignment: center;
                 }
                 Btn { label: "Sambung"; clicked => { root.page = 5; } }
@@ -216,20 +276,22 @@ export component AppWindow inherits Window {
         }
 
         HorizontalLayout {
-            // ---------------------------------------------------------------
-            // Kolom kiri: perangkat yang ditemukan.
-            // ---------------------------------------------------------------
             Rectangle {
-                width: 380px;
+                width: clamp(212px, parent.width * 0.28, 292px);
                 background: Palette.sidebar;
-                border-width: 1px;
-                border-color: Palette.border;
+                Rectangle {
+                    x: parent.width - 1px;
+                    width: 1px;
+                    height: parent.height;
+                    background: Palette.border;
+                }
                 VerticalLayout {
                     padding: 16px;
                     spacing: 12px;
 
                     HorizontalLayout {
                         spacing: 8px;
+                        cross-axis-alignment: center;
                         SectionTitle { title: "Perangkat"; }
                         Pill {
                             label: "\{root.devices.length}";
@@ -270,19 +332,37 @@ export component AppWindow inherits Window {
                                 border-color: Palette.border;
                                 VerticalLayout {
                                     padding: 12px;
-                                    spacing: 8px;
-                                    HorizontalLayout {
-                                        spacing: 8px;
-                                        VerticalLayout {
-                                            horizontal-stretch: 1;
-                                            Text { text: d.name; color: Palette.text; font-size: 14px; font-weight: 600; overflow: elide; }
-                                            Text { text: d.meta; color: Palette.muted; font-size: 11px; overflow: elide; }
+                                    spacing: 10px;
+                                    VerticalLayout {
+                                        spacing: 3px;
+                                        HorizontalLayout {
+                                            spacing: 7px;
+                                            cross-axis-alignment: center;
+                                            StatusDot { tone: Palette.success; }
+                                            Text {
+                                                text: d.name;
+                                                color: Palette.text;
+                                                font-size: 14px;
+                                                font-weight: 600;
+                                                horizontal-stretch: 1;
+                                                overflow: elide;
+                                            }
                                         }
+                                        Text { text: d.meta; color: Palette.muted; font-size: 11px; overflow: elide; }
                                     }
                                     HorizontalLayout {
                                         spacing: 8px;
-                                        Btn { label: "Kirim file"; primary: true; clicked => { root.send-file(d.ip, d.port, d.name); } }
-                                        Btn { label: "Kirim teks"; clicked => { root.open-text(d.ip, d.port, d.name); } }
+                                        Btn {
+                                            label: "Kirim file";
+                                            primary: true;
+                                            horizontal-stretch: 1;
+                                            clicked => { root.send-file(d.ip, d.port, d.name); }
+                                        }
+                                        Btn {
+                                            label: "Kirim teks";
+                                            horizontal-stretch: 1;
+                                            clicked => { root.open-text(d.ip, d.port, d.name); }
+                                        }
                                     }
                                 }
                             }
@@ -292,215 +372,353 @@ export component AppWindow inherits Window {
                 }
             }
 
-            // ---------------------------------------------------------------
-            // Kolom kanan: transfer, galeri, teks masuk, riwayat.
-            // ---------------------------------------------------------------
             Rectangle {
+                horizontal-stretch: 1;
                 background: Palette.canvas;
                 VerticalLayout {
-                    padding: 18px;
-                    spacing: 0;
-                    ScrollView {
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    padding-top: 16px;
+                    padding-bottom: 0px;
+                    spacing: 0px;
+
+                    VerticalLayout {
                         vertical-stretch: 1;
-                        VerticalLayout {
-                            alignment: start;
-                            spacing: 16px;
+                        spacing: 10px;
 
-                            // ---------- Transfer ----------
+                        HorizontalLayout {
+                            spacing: 8px;
+                            cross-axis-alignment: center;
+                            SectionTitle { title: "Transfer"; }
+                            if root.pending.length > 0 : Pill {
+                                label: "\{root.pending.length} menunggu";
+                                tone: Palette.warning;
+                            }
+                            if root.active.length > 0 : Pill {
+                                label: "\{root.active.length} aktif";
+                                tone: Palette.success;
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                        }
+
+                        if root.pending.length == 0 && root.active.length == 0 : Rectangle {
+                            vertical-stretch: 1;
                             VerticalLayout {
-                                spacing: 10px;
-                                HorizontalLayout {
-                                    spacing: 8px;
-                                    SectionTitle { title: "Transfer"; }
-                                    Pill {
-                                        label: "\{root.active.length}";
-                                        tone: Palette.success;
-                                    }
+                                alignment: center;
+                                spacing: 6px;
+                                padding-left: 16px;
+                                padding-right: 16px;
+                                Text {
+                                    text: "Belum ada transfer";
+                                    color: Palette.muted;
+                                    font-size: 13px;
+                                    horizontal-alignment: center;
                                 }
-
-                                if root.pending.length > 0 : VerticalLayout {
-                                    spacing: 8px;
-                                    for p in root.pending : Rectangle {
-                                        border-radius: 12px;
-                                        background: Palette.card;
-                                        border-width: 1px;
-                                        border-color: Palette.warning.transparentize(0.6);
-                                        HorizontalLayout {
-                                            padding: 12px;
-                                            spacing: 10px;
-                                            VerticalLayout {
-                                                horizontal-stretch: 1;
-                                                Text { text: p.title; color: Palette.text; font-size: 13px; font-weight: 600; overflow: elide; }
-                                                Text { text: p.detail; color: Palette.muted; font-size: 11px; overflow: elide; }
-                                            }
-                                            Btn { label: "Terima"; primary: true; clicked => { root.accept(p.rid); } }
-                                            Btn { label: "Tolak"; danger: true; clicked => { root.reject(p.rid); } }
-                                        }
-                                    }
-                                }
-
-                                if root.active.length > 0 : VerticalLayout {
-                                    spacing: 8px;
-                                    for a in root.active : Rectangle {
-                                        border-radius: 12px;
-                                        background: Palette.card;
-                                        border-width: 1px;
-                                        border-color: Palette.border;
-                                        VerticalLayout {
-                                            padding: 12px;
-                                            spacing: 8px;
-                                            HorizontalLayout {
-                                                spacing: 10px;
-                                                VerticalLayout {
-                                                    horizontal-stretch: 1;
-                                                    Text {
-                                                        text: "\{a.peer}  ·  \{a.title}";
-                                                        color: Palette.text;
-                                                        font-size: 13px;
-                                                        font-weight: 600;
-                                                        overflow: elide;
-                                                    }
-                                                    Text { text: a.detail; color: Palette.muted; font-size: 11px; overflow: elide; }
-                                                }
-                                                Btn { label: "Batal"; danger: true; clicked => { root.cancel(a.rid, a.role); } }
-                                            }
-                                            HorizontalLayout {
-                                                spacing: 8px;
-                                                Rectangle {
-                                                    horizontal-stretch: 1;
-                                                    height: 6px;
-                                                    border-radius: 3px;
-                                                    background: Palette.border;
-                                                    Rectangle {
-                                                        width: parent.width * a.percent / 100;
-                                                        border-radius: 3px;
-                                                        background: a.role == "send" ? Palette.accent : Palette.success;
-                                                    }
-                                                }
-                                                Text {
-                                                    text: "\{a.percent}%";
-                                                    color: Palette.muted;
-                                                    font-size: 11px;
-                                                    vertical-alignment: center;
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                if root.pending.length == 0 && root.active.length == 0 : Text {
-                                    text: "Belum ada transfer. Pilih perangkat di kiri, lalu kirim file atau teks.";
+                                Text {
+                                    text: "Pilih perangkat di kiri, lalu kirim file atau teks.";
                                     color: Palette.faint;
-                                    font-size: 12px;
+                                    font-size: 11px;
+                                    horizontal-alignment: center;
                                     wrap: word-wrap;
                                 }
                             }
+                        }
 
-                            // ---------- Galeri ----------
-                            if root.gallery.length > 0 : VerticalLayout {
+                        if root.pending.length > 0 || root.active.length > 0 : ScrollView {
+                            vertical-stretch: 1;
+                            VerticalLayout {
                                 spacing: 10px;
-                                SectionTitle { title: "Galeri"; }
-                                for g in root.gallery : Rectangle {
-                                    border-radius: 12px;
+
+                                for p in root.pending : Rectangle {
+                                    border-radius: 14px;
+                                    background: Palette.warning.transparentize(0.88);
+                                    border-width: 1px;
+                                    border-color: Palette.warning.transparentize(0.5);
+                                    VerticalLayout {
+                                        padding: 12px;
+                                        spacing: 10px;
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            VerticalLayout {
+                                                horizontal-stretch: 1;
+                                                spacing: 2px;
+                                                Text { text: p.title; color: Palette.text; font-size: 13px; font-weight: 600; overflow: elide; }
+                                                Text { text: p.detail; color: Palette.muted; font-size: 11px; overflow: elide; }
+                                            }
+                                            Pill {
+                                                label: "Menunggu";
+                                                tone: Palette.warning;
+                                            }
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            Rectangle { horizontal-stretch: 1; }
+                                            Btn { label: "Tolak"; danger: true; clicked => { root.reject(p.rid); } }
+                                            Btn { label: "Terima"; primary: true; clicked => { root.accept(p.rid); } }
+                                        }
+                                    }
+                                }
+
+                                for a in root.active : Rectangle {
+                                    border-radius: 14px;
                                     background: Palette.card;
                                     border-width: 1px;
                                     border-color: Palette.border;
-                                    HorizontalLayout {
-                                        padding: 8px;
-                                        spacing: 12px;
-                                        Rectangle {
-                                            width: 128px;
-                                            height: 80px;
-                                            border-radius: 8px;
-                                            background: Palette.card-raised;
-                                            Image {
-                                                source: g.thumb;
-                                                width: parent.width;
-                                                height: parent.height;
-                                                image-fit: contain;
+                                    VerticalLayout {
+                                        padding: 12px;
+                                        spacing: 8px;
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            VerticalLayout {
+                                                horizontal-stretch: 1;
+                                                spacing: 2px;
+                                                Text {
+                                                    text: "\{a.peer}  ·  \{a.title}";
+                                                    color: Palette.text;
+                                                    font-size: 13px;
+                                                    font-weight: 600;
+                                                    overflow: elide;
+                                                }
+                                                Text { text: a.detail; color: Palette.muted; font-size: 11px; overflow: elide; }
                                             }
-                                            TouchArea {
-                                                mouse-cursor: pointer;
-                                                clicked => { root.reveal(g.gid); }
+                                            Btn { label: "Batal"; danger: true; clicked => { root.cancel(a.rid, a.role); } }
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            cross-axis-alignment: center;
+                                            Rectangle {
+                                                horizontal-stretch: 1;
+                                                height: 6px;
+                                                border-radius: 3px;
+                                                background: Palette.border;
+                                                Rectangle {
+                                                    width: parent.width * a.percent / 100;
+                                                    border-radius: 3px;
+                                                    background: a.role == "send" ? Palette.accent : Palette.success;
+                                                }
+                                            }
+                                            Text {
+                                                text: "\{a.percent}%";
+                                                color: Palette.text;
+                                                font-size: 11px;
+                                                font-weight: 700;
+                                                min-width: 32px;
+                                                horizontal-alignment: right;
+                                                vertical-alignment: center;
                                             }
                                         }
-                                        VerticalLayout {
-                                            horizontal-stretch: 1;
-                                            Text { text: g.title; color: Palette.text; font-size: 13px; font-weight: 600; overflow: elide; }
-                                            Text { text: g.meta; color: Palette.muted; font-size: 11px; overflow: elide; }
-                                        }
-                                        Btn { label: "Buka"; clicked => { root.reveal(g.gid); } }
                                     }
                                 }
-                            }
 
-                            // ---------- Teks masuk ----------
-                            if root.texts.length > 0 : VerticalLayout {
-                                spacing: 10px;
-                                SectionTitle { title: "Teks masuk"; }
+                                Rectangle { vertical-stretch: 1; }
+                            }
+                        }
+                    }
+
+                    if root.texts.length > 0 : Rectangle {
+                        height: 1px;
+                        background: Palette.border;
+                    }
+
+                    if root.texts.length > 0 : VerticalLayout {
+                        height: 232px;
+                        padding-top: 12px;
+                        spacing: 10px;
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            cross-axis-alignment: center;
+                            SectionTitle { title: "Teks masuk"; }
+                            Pill {
+                                label: "\{root.texts.length}";
+                                tone: Palette.accent;
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                        }
+
+                        ScrollView {
+                            vertical-stretch: 1;
+                            VerticalLayout {
+                                spacing: 8px;
                                 for t in root.texts : Rectangle {
                                     border-radius: 12px;
                                     background: Palette.card;
                                     border-width: 1px;
                                     border-color: Palette.border;
                                     VerticalLayout {
-                                        padding: 12px;
-                                        spacing: 6px;
+                                        padding: 10px;
+                                        spacing: 8px;
                                         HorizontalLayout {
-                                            spacing: 8px;
-                                            Text { text: t.sender; color: Palette.accent; font-size: 11px; font-weight: 700; horizontal-stretch: 1; overflow: elide; }
-                                            Text { text: t.time; color: Palette.faint; font-size: 10px; vertical-alignment: center; }
-                                            Btn { label: "Salin"; ghost: true; clicked => { root.copy-text(t.body); } }
-                                            Btn { label: "Tandai dibaca"; ghost: true; clicked => { root.ack(t.tid); } }
+                                            spacing: 6px;
+                                            cross-axis-alignment: center;
+                                            Text {
+                                                text: t.sender;
+                                                color: Palette.accent;
+                                                font-size: 11px;
+                                                font-weight: 700;
+                                                horizontal-stretch: 1;
+                                                overflow: elide;
+                                            }
+                                            Text { text: t.time; color: Palette.faint; font-size: 10px; }
+                                            Btn { label: "Salin"; ghost: true; compact: true; clicked => { root.copy-text(t.body); } }
+                                            Btn { label: "Tandai dibaca"; ghost: true; compact: true; clicked => { root.ack(t.tid); } }
                                         }
                                         Text { text: t.body; color: Palette.text; font-size: 13px; wrap: word-wrap; }
                                     }
                                 }
+                                Rectangle { vertical-stretch: 1; }
                             }
+                        }
+                    }
+                }
+            }
 
-                            // ---------- Riwayat ----------
-                            VerticalLayout {
-                                spacing: 10px;
-                                SectionTitle { title: "Riwayat"; }
-                                if root.history.length == 0 : Text {
-                                    text: "Belum ada riwayat transfer.";
-                                    color: Palette.faint;
-                                    font-size: 12px;
-                                }
-                                for h in root.history : Rectangle {
-                                    border-radius: 10px;
-                                    background: Palette.card;
-                                    border-width: 1px;
-                                    border-color: Palette.border;
+            Rectangle {
+                width: clamp(224px, parent.width * 0.31, 324px);
+                background: Palette.sidebar;
+                Rectangle {
+                    x: 0;
+                    width: 1px;
+                    height: parent.height;
+                    background: Palette.border;
+                }
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 12px;
+
+                    Rectangle {
+                        height: 38px;
+                        border-radius: 10px;
+                        background: Palette.card;
+                        border-width: 1px;
+                        border-color: Palette.border;
+                        HorizontalLayout {
+                            padding: 3px;
+                            spacing: 4px;
+                            TabButton {
+                                label: "Riwayat · \{root.history.length}";
+                                active: root.side-tab == 0;
+                                horizontal-stretch: 1;
+                                picked => { root.side-tab = 0; }
+                            }
+                            TabButton {
+                                label: "Galeri · \{root.gallery.length}";
+                                active: root.side-tab == 1;
+                                horizontal-stretch: 1;
+                                picked => { root.side-tab = 1; }
+                            }
+                        }
+                    }
+
+                    if root.side-tab == 0 : ScrollView {
+                        vertical-stretch: 1;
+                        VerticalLayout {
+                            spacing: 8px;
+                            if root.history.length == 0 : Text {
+                                text: "Belum ada riwayat transfer.";
+                                color: Palette.faint;
+                                font-size: 12px;
+                            }
+                            for h in root.history : Rectangle {
+                                border-radius: 12px;
+                                background: Palette.card;
+                                border-width: 1px;
+                                border-color: Palette.border;
+                                VerticalLayout {
+                                    padding: 10px;
+                                    spacing: 6px;
                                     HorizontalLayout {
-                                        padding: 10px;
-                                        spacing: 10px;
-                                        Rectangle {
-                                            width: 4px;
-                                            border-radius: 2px;
-                                            background: h.status == "completed" ? Palette.success : (h.status == "failed" || h.status == "rejected" ? Palette.danger : Palette.warning);
+                                        spacing: 7px;
+                                        cross-axis-alignment: center;
+                                        StatusDot {
+                                            tone: h.status == "completed" ? Palette.success : (h.status == "failed" || h.status == "rejected" ? Palette.danger : Palette.warning);
                                         }
-                                        VerticalLayout {
+                                        Text {
+                                            text: h.title;
+                                            color: Palette.text;
+                                            font-size: 12px;
+                                            font-weight: 600;
                                             horizontal-stretch: 1;
-                                            Text { text: h.title; color: Palette.text; font-size: 13px; font-weight: 600; overflow: elide; }
-                                            Text { text: h.meta; color: Palette.muted; font-size: 11px; overflow: elide; }
+                                            overflow: elide;
+                                        }
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 6px;
+                                        cross-axis-alignment: center;
+                                        Text {
+                                            text: h.meta;
+                                            color: Palette.muted;
+                                            font-size: 10px;
+                                            horizontal-stretch: 1;
+                                            overflow: elide;
                                         }
                                         Text {
                                             text: h.detail;
                                             color: h.status == "completed" ? Palette.success : (h.status == "failed" || h.status == "rejected" ? Palette.danger : Palette.warning);
-                                            font-size: 11px;
-                                            max-width: 150px;
+                                            font-size: 10px;
+                                            font-weight: 700;
+                                            max-width: 104px;
                                             overflow: elide;
-                                            vertical-alignment: center;
                                         }
-                                        if h.can-open : Btn { label: "Buka"; clicked => { root.reveal(h.hid); } }
-                                        if !h.is-text : Btn { label: "Salin nama"; ghost: true; clicked => { root.copy-text(h.title); } }
-                                        if h.path != "" : Btn { label: "Salin folder"; ghost: true; clicked => { root.copy-text(h.path); } }
+                                    }
+                                    if h.can-open || !h.is-text || h.path != "" : HorizontalLayout {
+                                        spacing: 6px;
+                                        Rectangle { horizontal-stretch: 1; }
+                                        if h.can-open : Btn { label: "Buka"; compact: true; clicked => { root.reveal(h.hid); } }
+                                        if !h.is-text : Btn { label: "Salin nama"; ghost: true; compact: true; clicked => { root.copy-text(h.title); } }
+                                        if h.path != "" : Btn { label: "Salin folder"; ghost: true; compact: true; clicked => { root.copy-text(h.path); } }
                                     }
                                 }
                             }
+                            Rectangle { vertical-stretch: 1; }
+                        }
+                    }
 
-                            Rectangle { height: 4px; }
+                    if root.side-tab == 1 : ScrollView {
+                        vertical-stretch: 1;
+                        VerticalLayout {
+                            spacing: 8px;
+                            if root.gallery.length == 0 : Text {
+                                text: "Belum ada gambar di riwayat.";
+                                color: Palette.faint;
+                                font-size: 12px;
+                            }
+                            for g in root.gallery : Rectangle {
+                                border-radius: 12px;
+                                background: Palette.card;
+                                border-width: 1px;
+                                border-color: Palette.border;
+                                HorizontalLayout {
+                                    padding: 8px;
+                                    spacing: 10px;
+                                    cross-axis-alignment: center;
+                                    Rectangle {
+                                        width: 76px;
+                                        height: 58px;
+                                        border-radius: 8px;
+                                        background: Palette.card-raised;
+                                        Image {
+                                            source: g.thumb;
+                                            width: parent.width;
+                                            height: parent.height;
+                                            image-fit: contain;
+                                        }
+                                        TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => { root.reveal(g.gid); }
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        alignment: center;
+                                        spacing: 2px;
+                                        Text { text: g.title; color: Palette.text; font-size: 12px; font-weight: 600; overflow: elide; }
+                                        Text { text: g.meta; color: Palette.muted; font-size: 10px; overflow: elide; }
+                                    }
+                                    Btn { label: "Buka"; compact: true; clicked => { root.reveal(g.gid); } }
+                                }
+                            }
+                            Rectangle { vertical-stretch: 1; }
                         }
                     }
                 }
@@ -508,21 +726,65 @@ export component AppWindow inherits Window {
         }
     }
 
-    // =======================================================================
-    // Modal: kirim teks (page 2)
-    // =======================================================================
+    if root.text-popup : Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        background: #000000b3;
+        Rectangle {
+            width: min(520px, parent.width - 48px);
+            height: 260px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: 18px;
+            background: Palette.card;
+            border-width: 1px;
+            border-color: Palette.border;
+            VerticalLayout {
+                padding: 18px;
+                spacing: 12px;
+                Text {
+                    text: "Teks masuk dari \{root.text-popup-sender}";
+                    color: Palette.text;
+                    font-size: 15px;
+                    font-weight: 700;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+                ScrollView {
+                    vertical-stretch: 1;
+                    Text {
+                        width: parent.width;
+                        text: root.text-popup-body;
+                        color: Palette.text;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Rectangle { horizontal-stretch: 1; }
+                    Btn { label: "Salin"; ghost: true; clicked => { root.copy-text(root.text-popup-body); } }
+                    Btn { label: "Tutup"; primary: true; clicked => { root.close-text-popup(); } }
+                }
+            }
+        }
+    }
+
     if root.page == 2 : Rectangle {
         x: 0;
         y: 0;
         width: parent.width;
         height: parent.height;
-        background: #00000099;
+        background: #000000b3;
         text-panel := Rectangle {
             width: min(520px, parent.width - 48px);
             height: 210px;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            border-radius: 16px;
+            border-radius: 18px;
             background: Palette.card;
             border-width: 1px;
             border-color: Palette.border;
@@ -562,21 +824,18 @@ export component AppWindow inherits Window {
         }
     }
 
-    // =======================================================================
-    // Modal: sambung perangkat / QR (page 5)
-    // =======================================================================
     if root.page == 5 : Rectangle {
         x: 0;
         y: 0;
         width: parent.width;
         height: parent.height;
-        background: #00000099;
+        background: #000000b3;
         connect-panel := Rectangle {
             width: min(620px, parent.width - 48px);
             height: min(430px, parent.height - 48px);
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            border-radius: 16px;
+            border-radius: 18px;
             background: Palette.card;
             border-width: 1px;
             border-color: Palette.border;
@@ -623,8 +882,9 @@ export component AppWindow inherits Window {
                         Text { text: "Alamat terpilih"; color: Palette.muted; font-size: 11px; }
                         HorizontalLayout {
                             spacing: 8px;
-                            Text { text: root.connect-url; color: Palette.text; font-size: 13px; wrap: word-wrap; horizontal-stretch: 1; }
-                            Btn { label: "Salin"; ghost: true; clicked => { root.copy-text(root.connect-url); } }
+                            cross-axis-alignment: center;
+                            Text { text: root.connect-url; color: Palette.text; font-size: 12px; wrap: word-wrap; horizontal-stretch: 1; }
+                            Btn { label: "Salin"; ghost: true; compact: true; clicked => { root.copy-text(root.connect-url); } }
                         }
                         Text { text: "Pilih alamat"; color: Palette.muted; font-size: 11px; }
                         ScrollView {
@@ -666,25 +926,23 @@ export component AppWindow inherits Window {
         }
     }
 
-    // =======================================================================
-    // Toast
-    // =======================================================================
     if root.toast != "" : Rectangle {
-        x: 18px;
-        y: parent.height - 46px;
-        width: parent.width - 36px;
-        height: 30px;
-        border-radius: 8px;
+        x: (parent.width - self.width) / 2;
+        y: parent.height - 52px;
+        width: min(560px, parent.width - 48px);
+        height: 36px;
+        border-radius: 10px;
         background: Palette.card-raised;
         border-width: 1px;
-        border-color: Palette.border;
+        border-color: Palette.warning.transparentize(0.5);
         Text {
-            x: 10px;
-            width: parent.width - 20px;
+            x: 14px;
+            width: parent.width - 28px;
             height: parent.height;
             text: root.toast;
             color: Palette.warning;
-            font-size: 11px;
+            font-size: 12px;
+            horizontal-alignment: center;
             vertical-alignment: center;
             overflow: elide;
         }

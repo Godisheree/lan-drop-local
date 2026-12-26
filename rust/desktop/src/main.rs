@@ -1,14 +1,7 @@
-//! LAN DROP — jendela native Slint (software renderer, tanpa WebKit).
-//!
-//! Inti Rust yang sama (`lan_drop_core::start_server`) berjalan in-process;
-//! UI membaca state `Arc<AppState>` langsung lewat poll ringan dan memanggil
-//! fungsi transfer yang sama dengan HTTP API. `public/` tetap dipakai untuk
-//! browser/HP; jendela ini tidak memuat webview sama sekali.
-
 slint::include_modules!();
 
-use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use lan_drop_core::settings::hex_random_public;
@@ -125,6 +118,15 @@ fn status_label(status: &str) -> &'static str {
         "cancelled" => "Dibatalkan",
         "rejected" => "Ditolak",
         "unconfirmed" => "Belum pasti",
+        _ => "Diproses",
+    }
+}
+
+fn active_label(status: &str) -> &'static str {
+    match status {
+        "transferring" => "Mentransfer",
+        "pending" => "Menunggu jawaban",
+        "accepted" => "Menyiapkan",
         _ => "Diproses",
     }
 }
@@ -420,7 +422,11 @@ fn gather(state: &Arc<AppState>) -> Snap {
             format!("← {peer}")
         };
         let percent = num(&a, "percent").min(100) as i32;
-        let detail = format!("{status}  ·  {}", human(num(&a, "fileSize")));
+        let detail = format!(
+            "{}  ·  {}",
+            active_label(&status),
+            human(num(&a, "fileSize"))
+        );
         active.push(ActiveItem {
             rid: field(&a, "requestId").into(),
             role: direction.into(),
@@ -645,6 +651,17 @@ fn main() {
         ui.set_connect_url(SharedString::from(first_url));
     }
 
+    let text_queue: Arc<Mutex<VecDeque<(String, String, String)>>> =
+        Arc::new(Mutex::new(VecDeque::new()));
+    let seen_texts: Arc<Mutex<HashSet<String>>> = Arc::new(Mutex::new(
+        state
+            .transfers
+            .texts_list()
+            .iter()
+            .map(|t| field(t, "id"))
+            .collect(),
+    ));
+
     ui.on_open_browser({
         move || {
             let _ = std::process::Command::new("xdg-open")
@@ -830,26 +847,69 @@ fn main() {
         }
     });
 
-    // Poll ringan: 450 ms. Cukup untuk progres transfer dan daftar perangkat.
+    ui.on_close_text_popup({
+        let weak = ui.as_weak();
+        let state = state.clone();
+        let text_queue = text_queue.clone();
+        move || {
+            let Some(ui) = weak.upgrade() else { return };
+            let id = ui.get_text_popup_id().to_string();
+            if !id.is_empty() {
+                state.transfers.consume_text(id.as_str());
+            }
+            let next = text_queue.lock().ok().and_then(|mut q| q.pop_front());
+            match next {
+                Some((id, sender, body)) => {
+                    ui.set_text_popup_id(SharedString::from(id));
+                    ui.set_text_popup_sender(SharedString::from(sender));
+                    ui.set_text_popup_body(SharedString::from(body));
+                    ui.set_text_popup(true);
+                }
+                None => ui.set_text_popup(false),
+            }
+        }
+    });
+
     let weak = ui.as_weak();
     let poll_state = state.clone();
     std::thread::spawn(move || loop {
         std::thread::sleep(Duration::from_millis(450));
         let snap = gather(&poll_state);
+        if let Ok(mut seen) = seen_texts.lock() {
+            let baru: Vec<(String, String, String)> = snap
+                .texts
+                .iter()
+                .rev()
+                .filter(|t| seen.insert(t.tid.to_string()))
+                .map(|t| (t.tid.to_string(), t.sender.to_string(), t.body.to_string()))
+                .collect();
+            if let Ok(mut q) = text_queue.lock() {
+                for item in baru {
+                    q.push_back(item);
+                }
+            }
+        }
+        let tq = text_queue.clone();
         let res = weak.upgrade_in_event_loop(move |ui| {
             ui.set_devices(ModelRc::new(VecModel::from(snap.devices)));
             ui.set_pending(ModelRc::new(VecModel::from(snap.pending)));
             ui.set_active(ModelRc::new(VecModel::from(snap.active)));
             ui.set_texts(ModelRc::new(VecModel::from(snap.texts)));
+            if !ui.get_text_popup() {
+                let next = tq.lock().ok().and_then(|mut q| q.pop_front());
+                if let Some((id, sender, body)) = next {
+                    ui.set_text_popup_id(SharedString::from(id));
+                    ui.set_text_popup_sender(SharedString::from(sender));
+                    ui.set_text_popup_body(SharedString::from(body));
+                    ui.set_text_popup(true);
+                }
+            }
         });
         if res.is_err() {
             break;
         }
     });
 
-    // Riwayat, galeri + thumbnail, dan QR: lebih jarang (1,5 dtk) dan
-    // terpisah dari poll 450 ms supaya pembuatan thumbnail (ffmpeg) tidak
-    // menahan daftar perangkat/progres transfer.
     let weak_slow = ui.as_weak();
     let slow_state = state.clone();
     rt.spawn(async move {
